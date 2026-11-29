@@ -1,96 +1,128 @@
+import { useState, useEffect } from "react";
 import { useCookies } from "react-cookie";
 import { Link } from "react-router-dom";
-import { FiHome, FiShoppingCart, FiHeart, FiLogOut, FiUserPlus, FiLogIn, FiPackage, FiShoppingBag } from "react-icons/fi";
+import {
+  FiHome, FiShoppingCart, FiHeart, FiLogOut,
+  FiUserPlus, FiLogIn, FiPackage,
+  FiSun, FiMoon
+} from "react-icons/fi";
+import BrandLogo from "./BrandLogo";
 import "../css/navbar.css";
 
 export default function Menu() {
   const [cookies] = useCookies(["user"]);
   const isLoggedIn = cookies["userid"] !== undefined;
 
-  return (
-    <nav className="modern-navbar sticky-top">
-      <div className="container">
-        <div className="navbar-content">
-          <Link className="brand-logo" to="/">
-            <div className="logo-wrapper-modern">
-              <FiShoppingBag className="logo-icon" />
-            </div>
-            <span className="brand-name">Shop-Swift</span>
-          </Link>
-          
-          <button
-            className="mobile-toggle"
-            type="button"
-            data-bs-toggle="collapse"
-            data-bs-target="#navbarNav"
-            aria-controls="navbarNav"
-            aria-expanded="false"
-            aria-label="Toggle navigation"
-          >
-            <span className="toggle-icon"></span>
-            <span className="toggle-icon"></span>
-            <span className="toggle-icon"></span>
-          </button>
+  /* ── Theme ── */
+  const [theme, setTheme] = useState(() => localStorage.getItem("ss-theme") || "light");
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
 
-          <div className="collapse navbar-collapse" id="navbarNav">
-            <ul className="nav-menu">
-              <li className="nav-menu-item">
-                <Link className="nav-menu-link" to="/">
-                  <FiHome className="nav-icon" />
-                  <span>Home</span>
-                </Link>
-              </li>
-              <li className="nav-menu-item">
-                <Link className="nav-menu-link" to="/products">
-                  <FiPackage className="nav-icon" />
-                  <span>Products</span>
-                </Link>
-              </li>
-              {isLoggedIn ? (
-                <>
-                  <li className="nav-menu-item">
-                    <Link className="nav-menu-link" to="/cart">
-                      <FiShoppingCart className="nav-icon" />
-                      <span>Cart</span>
-                    </Link>
-                  </li>
-                  <li className="nav-menu-item">
-                    <Link className="nav-menu-link" to="/wishlist">
-                      <FiHeart className="nav-icon" />
-                      <span>Wishlist</span>
-                    </Link>
-                  </li>
-                  <li className="nav-menu-item">
-                    <Link className="nav-menu-link" to="/orders">
-                      <FiPackage className="nav-icon" />
-                      <span>Orders</span>
-                    </Link>
-                  </li>
-                  <li className="nav-menu-item">
-                    <Link className="nav-menu-link logout-link" to="/logout">
-                      <FiLogOut className="nav-icon" />
-                      <span>Logout</span>
-                    </Link>
-                  </li>
-                </>
-              ) : (
-                <>
-                  <li className="nav-menu-item">
-                    <Link className="nav-menu-link register-link" to="/register">
-                      <FiUserPlus className="nav-icon" />
-                      <span>Register</span>
-                    </Link>
-                  </li>
-                  <li className="nav-menu-item">
-                    <Link className="nav-menu-link login-link" to="/login">
-                      <FiLogIn className="nav-icon" />
-                      <span>Login</span>
-                    </Link>
-                  </li>
-                </>
-              )}
-            </ul>
+  useEffect(() => {
+    document.documentElement.setAttribute("data-theme", theme);
+    localStorage.setItem("ss-theme", theme);
+  }, [theme]);
+
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 20);
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
+  const toggleTheme = () => setTheme(t => (t === "light" ? "dark" : "light"));
+
+  const NavLinks = ({ mobile = false }) => (
+    <ul className="ss-nav" onClick={() => mobile && setMenuOpen(false)}>
+      <li>
+        <Link className="ss-nav__link" to="/">
+          <FiHome /> <span>Home</span>
+        </Link>
+      </li>
+      <li>
+        <Link className="ss-nav__link" to="/products">
+          <FiPackage /> <span>Products</span>
+        </Link>
+      </li>
+      {isLoggedIn ? (
+        <>
+          <li>
+            <Link className="ss-nav__link" to="/cart">
+              <FiShoppingCart /> <span>Cart</span>
+            </Link>
+          </li>
+          <li>
+            <Link className="ss-nav__link" to="/wishlist">
+              <FiHeart /> <span>Wishlist</span>
+            </Link>
+          </li>
+          <li>
+            <Link className="ss-nav__link" to="/orders">
+              <FiPackage /> <span>Orders</span>
+            </Link>
+          </li>
+          <li>
+            <Link className="ss-nav__link ss-nav__link--ghost" to="/logout">
+              <FiLogOut /> <span>Logout</span>
+            </Link>
+          </li>
+        </>
+      ) : (
+        <>
+          <li>
+            <Link className="ss-nav__link ss-nav__link--ghost" to="/register">
+              <FiUserPlus /> <span>Register</span>
+            </Link>
+          </li>
+          <li>
+            <Link className="ss-nav__link ss-nav__link--auth" to="/login">
+              <FiLogIn /> <span>Login</span>
+            </Link>
+          </li>
+        </>
+      )}
+    </ul>
+  );
+
+  return (
+    <nav className={`ss-navbar${scrolled ? " scrolled" : ""}`} style={{ position: "sticky" }}>
+      <div className="container">
+        <div className="ss-navbar__inner">
+          {/* Brand */}
+          <BrandLogo variant="nav" to="/" />
+
+          {/* Desktop nav */}
+          <div className="ss-nav-desktop">
+            <NavLinks />
           </div>
+
+          {/* Right controls */}
+          <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+            <button
+              className="ss-theme-toggle"
+              onClick={toggleTheme}
+              aria-label="Toggle theme"
+            >
+              {theme === "dark" ? <FiSun /> : <FiMoon />}
+            </button>
+
+            {/* Hamburger */}
+            <button
+              className={`ss-hamburger${menuOpen ? " open" : ""}`}
+              onClick={() => setMenuOpen(o => !o)}
+              aria-label="Toggle menu"
+            >
+              <span className="ss-hamburger__line" />
+              <span className="ss-hamburger__line" />
+              <span className="ss-hamburger__line" />
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* Mobile drawer */}
+      <div className={`ss-mobile-menu${menuOpen ? " open" : ""}`}>
+        <div className="container">
+          <NavLinks mobile />
         </div>
       </div>
     </nav>

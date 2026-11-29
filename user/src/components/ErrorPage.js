@@ -1,29 +1,29 @@
-import React from "react";
 import { Link } from "react-router-dom";
-import { FiHome, FiAlertCircle } from "react-icons/fi";
+import { FiHome, FiArrowLeft } from "react-icons/fi";
+import "../css/styles.css";
 
-function NoPage() {
+export default function ErrorPage() {
   return (
-    <section className="d-flex align-items-center justify-content-center min-vh-100" 
-             style={{ background: 'linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%)' }}>
-      <div className="container text-center">
-        <div className="error-page-card">
-          <div className="error-icon-wrapper">
-            <FiAlertCircle size={100} color="#dc3545" />
-          </div>
-          <h1 className="error-title">404</h1>
-          <h2 className="error-subtitle">Page Not Found</h2>
-          <p className="error-message">
-            Sorry, the page you are looking for does not exist or has been moved.
-          </p>
-          <Link to="/" className="btn-modern btn-modern-primary">
-            <FiHome className="me-2" />
-            Go Back to Home
+    <div className="ss-error-wrap">
+      <div className="ss-error-card fade-up">
+        <div className="ss-error-num">404</div>
+        <h1 className="ss-error-title">Page Not Found</h1>
+        <p className="ss-error-msg">
+          Oops! The page you're looking for doesn't exist or has been moved.
+          Let's get you back on track.
+        </p>
+        <div style={{ display: "flex", gap: "12px", justifyContent: "center", flexWrap: "wrap" }}>
+          <button
+            onClick={() => window.history.back()}
+            className="ss-btn ss-btn--outline"
+          >
+            <FiArrowLeft /> Go Back
+          </button>
+          <Link to="/" className="ss-btn ss-btn--primary">
+            <FiHome /> Go Home
           </Link>
         </div>
       </div>
-    </section>
+    </div>
   );
 }
-
-export default NoPage;

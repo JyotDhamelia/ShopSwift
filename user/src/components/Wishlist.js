@@ -6,170 +6,144 @@ import { useCookies } from "react-cookie";
 import { getBase, getBaseImage } from "../helpers/Common";
 import { useNavigate } from "react-router-dom";
 import { toast } from "../helpers/toastHelper";
-import { FiTrash, FiShoppingCart, FiHeart } from "react-icons/fi";
+import { FiTrash, FiShoppingCart, FiHeart, FiArrowRight } from "react-icons/fi";
+import ImageWithFallback from "./ImageWithFallback";
+import "../css/styles.css";
 
 export default function Wishlist() {
-    var [data, setData] = useState([]);
-    var [cookies, setCookie] = useCookies(["user"]);
-    let navigate = useNavigate();
+  var [data, setData] = useState([]);
+  var [cookies] = useCookies(["user"]);
+  let navigate = useNavigate();
 
-    let DeleteFromWishlist = function (wishlistid) {
-        let apiAddress = getBase() + "delete_from_wishlist.php?wishlistid=" + wishlistid;
-
-        axios({
-            method: 'get',
-            responseType: 'json',
-            url: apiAddress,
-        }).then((response) => {
-            if (response.status === 200) {
-                let temp = response.data;
-                if (temp[0]['error'] != "no")
-                    toast.error(temp[0]['error']);
-                else {
-                    toast.success("item removed from wishlist");
-                    let tempdata = data.filter((item) => item.id != wishlistid);
-                    setData(tempdata);
-                }
-            }
-        });
-        return false;
-    }
-
-    let MoveToCart = function (productid, wishlistid) {
-        let userid = cookies['userid'];
-        let apiAddress = getBase() + `move_to_cart.php?usersid=${userid}&productid=${productid}`;
-        axios({
-            method: 'get',
-            responseType: 'json',
-            url: apiAddress,
-        }).then((response) => {
-            if (response.status === 200) {
-                let temp = response.data;
-                if (temp[0]['error'] != "no") 
-                    toast.error(temp[0]['error']);
-                else {
-                    toast.success("item moved to cart");
-                    // Delete from wishlist after moving to cart
-                    DeleteFromWishlist(wishlistid);
-                }
-            }
-        });
-    }
-
-    const fallbackImage = "https://via.placeholder.com/200";
-
-    let DisplayItemInWishlist = function (item) {
-        return (
-            <div className="col-lg-3 col-md-4 col-sm-6 mb-4">
-                <div className="product-card h-100">
-                    <div className="product-card-inner">
-                        <div className="product-badge">Wishlist</div>
-                        <button 
-                            className="wishlist-delete-btn"
-                            onClick={() => DeleteFromWishlist(item.id)}
-                            title="Remove from Wishlist"
-                        >
-                            <FiTrash size={18} />
-                        </button>
-                        <div className="product-image-wrapper">
-                            <a href={`/product-detail/${item.productid}`}>
-                                <img
-                                    src={getBaseImage() + "product/" + item.photo}
-                                    alt={item.title}
-                                    className="product-image"
-                                    onError={(e) => e.target.src = fallbackImage}
-                                />
-                            </a>
-                        </div>
-                        <div className="product-body">
-                            <h5 className="product-title">
-                                <a href={`/product-detail/${item.productid}`} className="text-decoration-none">
-                                    {item.title}
-                                </a>
-                            </h5>
-                            <div className="product-price-wrapper">
-                                <span className="product-price">₹{item.price}</span>
-                            </div>
-                            <button 
-                                className="btn-product btn-cart w-100 mt-3"
-                                onClick={() => MoveToCart(item.productid, item.id)}
-                            >
-                                <FiShoppingCart className="me-2" />
-                                Move to Cart
-                            </button>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        );
-    }
-
-    useEffect(() => {
-        if (data.length === 0) {
-            var apiAddress = getBase() + "wishlist.php?usersid=" + cookies['userid'];
-            axios({
-                method: 'get',
-                responseType: 'json',
-                url: apiAddress,
-            }).then((response) => {
-                if (response.status === 200) {
-                    let temp = response.data;
-                    if (temp[0]['error'] != "no")
-                        toast.error(temp[0]['error']);
-                    else if (temp[1]['total'] == 0) {
-                        toast.info("wishlist is empty");
-                    }
-                    else {
-                        temp.splice(0, 2); 
-                        setData(temp);
-                    }
-                }
-            }).catch(function (error) {
-                navigate('/error');
-            });
+  let DeleteFromWishlist = wishlistid => {
+    let apiAddress = getBase() + "delete_from_wishlist.php?wishlistid=" + wishlistid;
+    axios({ method: "get", responseType: "json", url: apiAddress })
+      .then(response => {
+        if (response.status === 200) {
+          let temp = response.data;
+          if (temp[0]["error"] !== "no") toast.error(temp[0]["error"]);
+          else {
+            toast.success("Item removed from wishlist");
+            setData(d => d.filter(item => item.id !== wishlistid));
+          }
         }
-    }, [data, cookies, navigate]);
+      });
+    return false;
+  };
 
-    return (
-        <>
+  let MoveToCart = (productid, wishlistid) => {
+    let userid = cookies["userid"];
+    let apiAddress = getBase() + `move_to_cart.php?usersid=${userid}&productid=${productid}`;
+    axios({ method: "get", responseType: "json", url: apiAddress })
+      .then(response => {
+        if (response.status === 200) {
+          let temp = response.data;
+          if (temp[0]["error"] !== "no") toast.error(temp[0]["error"]);
+          else {
+            toast.success("Item moved to cart");
+            DeleteFromWishlist(wishlistid);
+          }
+        }
+      });
+  };
+
+  useEffect(() => {
+    if (data.length === 0) {
+      var apiAddress = getBase() + "wishlist.php?usersid=" + cookies["userid"];
+      axios({ method: "get", responseType: "json", url: apiAddress })
+        .then(response => {
+          if (response.status === 200) {
+            let temp = response.data;
+            if (temp[0]["error"] !== "no") toast.error(temp[0]["error"]);
+            else if (temp[1]["total"] === 0) toast.info("Your wishlist is empty");
+            else { temp.splice(0, 2); setData(temp); }
+          }
+        })
+        .catch(() => navigate("/error"));
+    }
+  }, [data, cookies, navigate]);
+
+  return (
+    <>
+      <Menu />
+
+      {/* Page hero */}
+      <div className="ss-page-hero">
+        <div className="container">
+          <div className="ss-page-hero__inner">
+            <div className="ss-page-hero__icon"><FiHeart /></div>
             <div>
-                <main className="page-wrapper pb-5" style={{ background: 'linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%)', minHeight: '100vh' }}>
-                    <Menu />
-                    
-                    <div className="hero-section py-5 mt-5">
-                        <div className="container">
-                            <div className="text-center mb-5">
-                                <div className="d-inline-flex align-items-center justify-content-center mb-3" 
-                                     style={{ background: 'rgba(220, 53, 69, 0.1)', padding: '15px', borderRadius: '50%' }}>
-                                    <FiHeart size={40} color="#dc3545" />
-                                </div>
-                                <h1 className="display-4 fw-bold mb-3" style={{ color: '#2c3e50' }}>
-                                    My Wishlist
-                                </h1>
-                                <p className="lead text-muted">Your favorite products saved for later</p>
-                            </div>
-                        </div>
+              <h1 className="ss-page-hero__title">My Wishlist</h1>
+              <p className="ss-page-hero__sub">Your favourite products saved for later</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <main className="ss-bg-body section-pad">
+        <div className="container">
+          {data.length === 0 ? (
+            <div className="ss-empty">
+              <div className="ss-empty__icon"><FiHeart /></div>
+              <h3>Your wishlist is empty</h3>
+              <p>Save items you love to revisit them later!</p>
+              <a href="/" className="ss-btn ss-btn--primary" style={{ marginTop: "8px" }}>
+                Continue Shopping
+              </a>
+            </div>
+          ) : (
+            <div className="row row-cols-xl-4 row-cols-lg-3 row-cols-md-2 row-cols-1 g-4">
+              {data.map(item => (
+                <div key={item.id} className="col fade-up">
+                  <div className="ss-product-card h-100">
+                    <span className="ss-product-card__badge">Saved</span>
+
+                    {/* Delete button */}
+                    <button
+                      className="ss-wish-del"
+                      onClick={() => DeleteFromWishlist(item.id)}
+                      title="Remove from wishlist"
+                    >
+                      <FiTrash />
+                    </button>
+
+                    <div className="ss-product-card__img-wrap">
+                      <a href={`/product-detail/${item.productid}`}>
+                        <ImageWithFallback
+                          src={getBaseImage() + "product/" + item.photo}
+                          alt={item.title}
+                          className="ss-product-card__img"
+                        />
+                      </a>
+                      <div className="ss-product-card__overlay">
+                        <a href={`/product-detail/${item.productid}`} className="ss-product-card__quick">
+                          Quick View <FiArrowRight />
+                        </a>
+                      </div>
                     </div>
 
-                    <div className="container pb-5">
-                        {data.length === 0 ? (
-                            <div className="cart-empty-state">
-                                <FiHeart size={80} color="#6c757d" />
-                                <h3>Your wishlist is empty</h3>
-                                <p>Save items you love for later!</p>
-                                <a href="/" className="btn-modern btn-modern-primary">
-                                    Continue Shopping
-                                </a>
-                            </div>
-                        ) : (
-                            <div className="row">
-                                {data.map((item) => DisplayItemInWishlist(item))}
-                            </div>
-                        )}
+                    <div className="ss-product-card__body">
+                      <h5 className="ss-product-card__title">
+                        <a href={`/product-detail/${item.productid}`}>{item.title}</a>
+                      </h5>
+                      <div className="ss-product-card__price">₹{item.price}</div>
+                      <button
+                        className="ss-btn-cart"
+                        style={{ width: "100%" }}
+                        onClick={() => MoveToCart(item.productid, item.id)}
+                      >
+                        <FiShoppingCart /><span>Move to Cart</span>
+                      </button>
                     </div>
-                </main>
-                <Footer />
+                  </div>
+                </div>
+              ))}
             </div>
-        </>
-    );
+          )}
+        </div>
+      </main>
+
+      <Footer />
+    </>
+  );
 }

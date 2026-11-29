@@ -1,27 +1,164 @@
+/* ============================================
+   SHOPSWIFT — GLOBAL DESIGN TOKENS
+   Orange/White (Light) · Orange/Black (Dark)
+   ============================================ */
 
 :root {
-  --bs-blue: #0d6efd;
-  --bs-indigo: #6610f2;
-  --bs-purple: #6f42c1;
-  --bs-pink: #d63384;
-  --bs-red: #dc3545;
-  --bs-orange: #fd7e14;
-  --bs-yellow: #ffc107;
-  --bs-green: #198754;
-  --bs-teal: #20c997;
-  --bs-cyan: #0dcaf0;
-  --bs-white: #fff;
-  --bs-gray: #6c757d;
-  --bs-gray-dark: #343a40;
-  --bs-primary: #0d6efd;
-  --bs-secondary: #6c757d;
-  --bs-success: #198754;
-  --bs-info: #0dcaf0;
-  --bs-warning: #ffc107;
-  --bs-danger: #dc3545;
-  --bs-light: #f8f9fa;
-  --bs-dark: #212529;
-  --bs-font-sans-serif: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", "Liberation Sans", sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
-  --bs-font-monospace: SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
-  --bs-gradient: linear-gradient(180deg, rgba(255, 255, 255, 0.15), rgba(255, 255, 255, 0));
+  /* ── Brand Palette ── */
+  --clr-orange-50:  #fff7ed;
+  --clr-orange-100: #ffedd5;
+  --clr-orange-200: #fed7aa;
+  --clr-orange-300: #fdba74;
+  --clr-orange-400: #fb923c;
+  --clr-orange-500: #f97316;   /* primary */
+  --clr-orange-600: #ea6a0a;   /* hover */
+  --clr-orange-700: #c2550c;
+  --clr-orange-800: #9a3c0a;
+  --clr-orange-900: #7c2d12;
+
+  /* ── Neutrals ── */
+  --clr-black:      #0a0a0a;
+  --clr-gray-900:   #111111;
+  --clr-gray-800:   #1c1c1e;
+  --clr-gray-700:   #2c2c2e;
+  --clr-gray-600:   #3a3a3c;
+  --clr-gray-500:   #636366;
+  --clr-gray-400:   #8e8e93;
+  --clr-gray-300:   #c7c7cc;
+  --clr-gray-200:   #e5e5ea;
+  --clr-gray-100:   #f2f2f7;
+  --clr-white:      #ffffff;
+
+  /* ── Semantic (Light Theme default) ── */
+  --bg-body:          var(--clr-white);
+  --bg-surface:       var(--clr-gray-100);
+  --bg-card:          var(--clr-white);
+  --bg-hover:         var(--clr-orange-50);
+  --text-primary:     var(--clr-gray-900);
+  --text-secondary:   var(--clr-gray-500);
+  --text-muted:       var(--clr-gray-400);
+  --text-inverse:     var(--clr-white);
+  --border-color:     var(--clr-gray-200);
+  --border-focus:     var(--clr-orange-500);
+  --shadow-sm:        0 1px 3px rgba(0,0,0,.08);
+  --shadow-md:        0 4px 16px rgba(0,0,0,.10);
+  --shadow-lg:        0 12px 40px rgba(0,0,0,.12);
+  --shadow-orange:    0 4px 20px rgba(249,115,22,.30);
+  --shadow-orange-lg: 0 8px 36px rgba(249,115,22,.40);
+
+  /* ── Typography ── */
+  --font-sans: 'Inter', 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-display: 'Sora', 'Inter', sans-serif;
+
+  /* ── Spacing ── */
+  --radius-sm: 8px;
+  --radius-md: 14px;
+  --radius-lg: 20px;
+  --radius-xl: 28px;
+  --radius-pill: 9999px;
+
+  /* ── Transitions ── */
+  --ease: cubic-bezier(0.4, 0, 0.2, 1);
+  --ease-spring: cubic-bezier(0.175, 0.885, 0.32, 1.275);
+  --transition: 0.25s var(--ease);
 }
+
+/* ── Dark Theme ── */
+[data-theme="dark"] {
+  --bg-body:        var(--clr-black);
+  --bg-surface:     var(--clr-gray-900);
+  --bg-card:        var(--clr-gray-800);
+  --bg-hover:       rgba(249,115,22,.12);
+  --text-primary:   var(--clr-white);
+  --text-secondary: var(--clr-gray-300);
+  --text-muted:     var(--clr-gray-400);
+  --text-inverse:   var(--clr-white);
+  --border-color:   var(--clr-gray-700);
+  --shadow-sm:      0 1px 3px rgba(0,0,0,.40);
+  --shadow-md:      0 4px 16px rgba(0,0,0,.50);
+  --shadow-lg:      0 12px 40px rgba(0,0,0,.60);
+}
+
+/* ── Google Fonts import ── */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Sora:wght@600;700;800&display=swap');
+
+/* ── Reset & Base ── */
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html {
+  scroll-behavior: smooth;
+  font-size: 16px;
+  overflow-x: hidden;
+}
+
+body {
+  font-family: var(--font-sans);
+  background-color: var(--bg-body);
+  color: var(--text-primary);
+  line-height: 1.6;
+  transition: background-color 0.3s var(--ease), color 0.3s var(--ease);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow-x: hidden;
+  max-width: 100%;
+}
+
+/* ── Custom Scrollbar ── */
+::-webkit-scrollbar { width: 8px; }
+::-webkit-scrollbar-track { background: var(--bg-surface); }
+::-webkit-scrollbar-thumb {
+  background: var(--clr-orange-400);
+  border-radius: var(--radius-pill);
+}
+::-webkit-scrollbar-thumb:hover { background: var(--clr-orange-600); }
+
+/* ── Selection ── */
+::selection {
+  background: var(--clr-orange-200);
+  color: var(--clr-orange-900);
+}
+
+/* ── Focus ring ── */
+:focus-visible {
+  outline: 2px solid var(--clr-orange-500);
+  outline-offset: 3px;
+}
+
+/* ── Utility Helpers ── */
+.page-wrapper {
+  min-height: 100vh;
+  background-color: var(--bg-body);
+  display: flex;
+  flex-direction: column;
+}
+
+.section-pad { padding: 64px 0; }
+.section-pad-sm { padding: 40px 0; }
+
+/* ── Orange Gradient ── */
+.gradient-orange {
+  background: linear-gradient(135deg, var(--clr-orange-500) 0%, var(--clr-orange-400) 100%);
+}
+
+/* ── Shimmer Loading ── */
+@keyframes shimmer {
+  0%   { background-position: -1000px 0; }
+  100% { background-position:  1000px 0; }
+}
+.skeleton {
+  background: linear-gradient(90deg, var(--bg-surface) 25%, var(--border-color) 50%, var(--bg-surface) 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.5s infinite;
+  border-radius: var(--radius-sm);
+}
+
+/* ── Fade-in utility ── */
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(24px); }
+  to   { opacity: 1; transform: translateY(0);    }
+}
+.fade-up { animation: fadeUp 0.5s var(--ease) both; }

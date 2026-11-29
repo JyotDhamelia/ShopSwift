@@ -1,110 +1,94 @@
-import React, { useState, useEffect } from 'react';
-import Menu from './Menu';
-import Footer from './Footer';
-import { FiPackage, FiCalendar, FiDollarSign, FiCheckCircle } from 'react-icons/fi';
-import { useCookies } from 'react-cookie';
-import { useNavigate } from 'react-router-dom';
-import '../css/styles.css';
+import React, { useState, useEffect } from "react";
+import Menu from "./Menu";
+import Footer from "./Footer";
+import {
+  FiPackage, FiCalendar, FiCheckCircle, FiShoppingBag
+} from "react-icons/fi";
+import { useCookies } from "react-cookie";
+import { useNavigate } from "react-router-dom";
+import "../css/styles.css";
 
 export default function Orders() {
-  const [cookies] = useCookies(['user']);
+  const [cookies] = useCookies(["user"]);
   const [orders, setOrders] = useState([]);
   const navigate = useNavigate();
 
   useEffect(() => {
-    // Check if user is logged in
-    if (!cookies['userid']) {
-      navigate('/login');
-      return;
-    }
-
-    // For now, we'll use mock data since there's no orders API
-    // In production, you'd fetch from: getBase() + "orders.php?userid=" + cookies['userid']
-    const mockOrders = JSON.parse(localStorage.getItem('orders') || '[]');
-    setOrders(mockOrders);
+    if (!cookies["userid"]) { navigate("/login"); return; }
+    const saved = JSON.parse(localStorage.getItem("orders") || "[]");
+    setOrders(saved);
   }, [cookies, navigate]);
 
-  const formatDate = (dateString) => {
-    const date = new Date(dateString);
-    return date.toLocaleDateString('en-IN', {
-      year: 'numeric',
-      month: 'long',
-      day: 'numeric'
+  const fmtDate = dateStr =>
+    new Date(dateStr).toLocaleDateString("en-IN", {
+      year: "numeric", month: "long", day: "numeric"
     });
-  };
 
-  const capitalizeWords = (str) => {
-    if (!str) return str;
-    return str.split(' ').map(word => 
-      word.charAt(0).toUpperCase() + word.slice(1).toLowerCase()
-    ).join(' ');
-  };
+  const cap = str =>
+    str ? str.split(" ").map(w => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()).join(" ") : str;
 
   return (
     <>
       <Menu />
-      <main className="page-wrapper pb-5" style={{ background: 'linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%)', minHeight: '100vh' }}>
-        
-        <div className="hero-section py-4 mt-0 pt-5">
-          <div className="container">
-            <div className="text-center mb-4">
-              <div className="d-inline-flex align-items-center justify-content-center mb-3" 
-                   style={{ background: 'rgba(220, 53, 69, 0.1)', padding: '15px', borderRadius: '50%' }}>
-                <FiPackage size={40} color="#dc3545" />
-              </div>
-              <h1 className="display-4 fw-bold mb-3" style={{ color: '#2c3e50' }}>
-                My Orders
-              </h1>
-              <p className="lead text-muted">Track and manage your orders</p>
+
+      {/* Page hero */}
+      <div className="ss-page-hero">
+        <div className="container">
+          <div className="ss-page-hero__inner">
+            <div className="ss-page-hero__icon"><FiPackage /></div>
+            <div>
+              <h1 className="ss-page-hero__title">My Orders</h1>
+              <p className="ss-page-hero__sub">Track and manage all your orders</p>
             </div>
           </div>
         </div>
+      </div>
 
-        <div className="container pb-5">
+      <main className="ss-bg-body section-pad">
+        <div className="container">
           {orders.length === 0 ? (
-            <div className="cart-empty-state">
-              <FiPackage size={80} color="#6c757d" />
+            <div className="ss-empty">
+              <div className="ss-empty__icon"><FiShoppingBag /></div>
               <h3>No orders yet</h3>
               <p>Start shopping and your orders will appear here!</p>
-              <a href="/" className="btn-modern btn-modern-primary">
+              <a href="/" className="ss-btn ss-btn--primary" style={{ marginTop: "8px" }}>
                 Start Shopping
               </a>
             </div>
           ) : (
-            <div className="row">
-              {orders.map((order, index) => (
-                <div key={index} className="col-12 mb-4">
-                  <div className="order-card">
-                    <div className="order-header">
-                      <div className="order-info">
-                        <h5 className="order-id">Order #{order.id}</h5>
-                        <div className="order-meta">
-                          <span className="order-date">
-                            <FiCalendar className="me-1" />
-                            {formatDate(order.date)}
-                          </span>
-                          <span className="order-status status-completed">
-                            <FiCheckCircle className="me-1" />
-                            Completed
-                          </span>
-                        </div>
-                      </div>
-                      <div className="order-total">
-                        <span className="order-total-label">Total</span>
-                        <span className="order-total-amount">₹{order.total}</span>
+            <div style={{ display: "flex", flexDirection: "column", gap: "24px" }}>
+              {orders.map((order, idx) => (
+                <div key={idx} className="ss-order-card fade-up">
+                  {/* Header */}
+                  <div className="ss-order-card__head">
+                    <div>
+                      <div className="ss-order-card__id">Order #{order.id}</div>
+                      <div className="ss-order-card__meta">
+                        <span className="ss-order-card__date">
+                          <FiCalendar /> {fmtDate(order.date)}
+                        </span>
+                        <span className="ss-order-card__status">
+                          <FiCheckCircle /> Completed
+                        </span>
                       </div>
                     </div>
-                    <div className="order-items">
-                      {order.items.map((item, idx) => (
-                        <div key={idx} className="order-item">
-                          <div className="order-item-info">
-                            <span className="order-item-name">{capitalizeWords(item.title)}</span>
-                            <span className="order-item-qty">Qty: {item.quantity}</span>
-                          </div>
-                          <span className="order-item-price">₹{item.price}</span>
-                        </div>
-                      ))}
+                    <div className="ss-order-card__total-wrap">
+                      <span className="ss-order-card__total-label">Total</span>
+                      <span className="ss-order-card__total-amt">₹{order.total}</span>
                     </div>
+                  </div>
+
+                  {/* Items */}
+                  <div className="ss-order-card__body">
+                    {order.items.map((item, i) => (
+                      <div key={i} className="ss-order-item">
+                        <div>
+                          <div className="ss-order-item__name">{cap(item.title)}</div>
+                          <div className="ss-order-item__qty">Qty: {item.quantity}</div>
+                        </div>
+                        <span className="ss-order-item__price">₹{item.price}</span>
+                      </div>
+                    ))}
                   </div>
                 </div>
               ))}
@@ -112,6 +96,7 @@ export default function Orders() {
           )}
         </div>
       </main>
+
       <Footer />
     </>
   );

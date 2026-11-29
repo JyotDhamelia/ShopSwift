@@ -1,108 +1,214 @@
-import React, { useState, useEffect } from 'react';
-import { FiChevronLeft, FiChevronRight } from 'react-icons/fi';
-import { useNavigate } from 'react-router-dom';
-import '../css/slider.css';
+import React, { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
+import {
+  FiChevronLeft, FiChevronRight, FiArrowRight,
+  FiTruck, FiShield, FiRefreshCw, FiAward
+} from "react-icons/fi";
+import "../css/slider.css";
+
+const slides = [
+  {
+    id: 1,
+    kicker: "NEW SEASON · 2026",
+    title: "Curated Essentials",
+    highlight: "for Modern Living.",
+    sub: "Thoughtfully selected products across electronics, lifestyle, and fashion — delivered fast with zero compromise on quality.",
+    cta: "Shop Collection",
+    link: "/products",
+    cardTag: "Featured Drop",
+    cardMetric: "40%",
+    cardMetricLabel: "Off Seasonal Picks",
+    cardTitle: "Limited-Time Storewide Edit",
+    cardNote: "Free express shipping on all qualifying orders.",
+    highlights: [
+      { icon: <FiTruck />, text: "24–48h Dispatch" },
+      { icon: <FiShield />, text: "Secure Checkout" },
+    ],
+  },
+  {
+    id: 2,
+    kicker: "FRESH ARRIVALS",
+    title: "Built to Last.",
+    highlight: "Priced for Everyone.",
+    sub: "Explore weekly additions from top-rated brands. Verified quality, transparent pricing, and effortless returns.",
+    cta: "Explore Catalog",
+    link: "/products",
+    cardTag: "Weekly Curation",
+    cardMetric: "200+",
+    cardMetricLabel: "New Items Added",
+    cardTitle: "Handpicked By Our Team",
+    cardNote: "Every item passes quality & value benchmarks.",
+    highlights: [
+      { icon: <FiAward />, text: "Top Rated Gear" },
+      { icon: <FiRefreshCw />, text: "Easy Returns" },
+    ],
+  },
+  {
+    id: 3,
+    kicker: "MEMBER EXCLUSIVE",
+    title: "Smart Shopping,",
+    highlight: "Zero Clutter.",
+    sub: "Save favourites to your wishlist, track every order in real time, and check out in seconds.",
+    cta: "Start Shopping",
+    link: "/products",
+    cardTag: "Best Value",
+    cardMetric: "4.9",
+    cardMetricLabel: "Average Store Rating",
+    cardTitle: "Trusted by 50,000+ Buyers",
+    cardNote: "Transparent pricing with no hidden checkout fees.",
+    highlights: [
+      { icon: <FiShield />, text: "Buyer Protection" },
+      { icon: <FiTruck />, text: "Tracked Delivery" },
+    ],
+  },
+];
+
+const stats = [
+  { num: "10,000+", label: "Products" },
+  { num: "50,000+", label: "Customers" },
+  { num: "4.9 / 5", label: "Customer Rating" },
+  { num: "Free", label: "Express Shipping" },
+];
 
 export default function Slider() {
-  const [currentSlide, setCurrentSlide] = useState(0);
+  const [current, setCurrent] = useState(0);
   const navigate = useNavigate();
-
-  const slides = [
-    {
-      id: 1,
-      title: "Welcome to Shop-Swift",
-      subtitle: "Your One-Stop Shopping Destination",
-      description: "Discover amazing products at unbeatable prices",
-      bgColor: "linear-gradient(135deg, #667eea 0%, #764ba2 100%)",
-      image: "🛍️",
-      link: "/products"
-    },
-    {
-      id: 2,
-      title: "Fresh Arrivals Daily",
-      subtitle: "New Products Every Week",
-      description: "Stay updated with the latest trends and products",
-      bgColor: "linear-gradient(135deg, #f093fb 0%, #f5576c 100%)",
-      image: "🎁",
-      link: "/products"
-    },
-    {
-      id: 3,
-      title: "Best Deals & Offers",
-      subtitle: "Save More on Every Purchase",
-      description: "Exclusive discounts and special offers just for you",
-      bgColor: "linear-gradient(135deg, #4facfe 0%, #00f2fe 100%)",
-      image: "💰",
-      link: "/products"
-    }
-  ];
 
   useEffect(() => {
     const timer = setInterval(() => {
-      setCurrentSlide((prev) => (prev + 1) % 3);
-    }, 5000);
-
+      setCurrent((prev) => (prev + 1) % slides.length);
+    }, 6000);
     return () => clearInterval(timer);
   }, []);
 
-  const nextSlide = () => {
-    setCurrentSlide((prev) => (prev + 1) % slides.length);
-  };
+  const prev = () => setCurrent((c) => (c - 1 + slides.length) % slides.length);
+  const next = () => setCurrent((c) => (c + 1) % slides.length);
 
-  const prevSlide = () => {
-    setCurrentSlide((prev) => (prev - 1 + slides.length) % slides.length);
-  };
+  const slide = slides[current];
 
-  const goToSlide = (index) => {
-    setCurrentSlide(index);
+  const scrollToCategories = () => {
+    const el = document.getElementById("categories-section");
+    if (el) el.scrollIntoView({ behavior: "smooth" });
+    else navigate("/products");
   };
 
   return (
-    <div className="slider-container">
-      <div className="slider-wrapper">
-        {slides.map((slide, index) => (
-          <div
-            key={slide.id}
-            className={`slide ${index === currentSlide ? 'active' : ''}`}
-            style={{ background: slide.bgColor }}
-          >
-            <div className="container">
-              <div className="slide-content">
-                <div className="slide-text">
-                  <div className="slide-emoji">{slide.image}</div>
-                  <h1 className="slide-title">{slide.title}</h1>
-                  <h2 className="slide-subtitle">{slide.subtitle}</h2>
-                  <p className="slide-description">{slide.description}</p>
-                  <button 
-                    className="slide-cta"
-                    onClick={() => navigate(slide.link)}
-                  >
-                    Shop Now
-                    <FiChevronRight className="ms-2" />
-                  </button>
+    <section className="ss-hero" aria-label="Featured promotions">
+      <div className="container">
+        <div className="ss-hero__grid">
+          {/* Left: Editorial Copy */}
+          <div className="ss-hero__copy" key={slide.id}>
+            <div className="ss-hero__kicker">
+              <span className="ss-hero__kicker-dot" />
+              {slide.kicker}
+            </div>
+
+            <h1 className="ss-hero__title">
+              {slide.title}
+              <br />
+              <span>{slide.highlight}</span>
+            </h1>
+
+            <p className="ss-hero__sub">{slide.sub}</p>
+
+            <div className="ss-hero__actions">
+              <button
+                type="button"
+                className="ss-hero__cta ss-hero__cta--primary"
+                onClick={() => navigate(slide.link)}
+              >
+                {slide.cta} <FiArrowRight />
+              </button>
+              <button
+                type="button"
+                className="ss-hero__cta ss-hero__cta--secondary"
+                onClick={scrollToCategories}
+              >
+                Browse Categories
+              </button>
+            </div>
+          </div>
+
+          {/* Right: Structured Showcase Card */}
+          <div className="ss-hero__showcase" key={`card-${slide.id}`}>
+            <div className="ss-hero__card">
+              <div className="ss-hero__card-top">
+                <span className="ss-hero__card-tag">{slide.cardTag}</span>
+                <span className="ss-hero__card-index">
+                  0{current + 1} / 0{slides.length}
+                </span>
+              </div>
+
+              <div className="ss-hero__card-metric-row">
+                <div className="ss-hero__card-metric">{slide.cardMetric}</div>
+                <div className="ss-hero__card-metric-label">
+                  {slide.cardMetricLabel}
                 </div>
+              </div>
+
+              <div className="ss-hero__card-divider" />
+
+              <h3 className="ss-hero__card-title">{slide.cardTitle}</h3>
+              <p className="ss-hero__card-note">{slide.cardNote}</p>
+
+              <div className="ss-hero__card-pills">
+                {slide.highlights.map((h) => (
+                  <span key={h.text} className="ss-hero__card-pill">
+                    {h.icon} {h.text}
+                  </span>
+                ))}
               </div>
             </div>
           </div>
-        ))}
-      </div>
+        </div>
 
-      <button className="slider-nav slider-prev" onClick={prevSlide}>
-        <FiChevronLeft size={24} />
-      </button>
-      <button className="slider-nav slider-next" onClick={nextSlide}>
-        <FiChevronRight size={24} />
-      </button>
+        {/* Bottom Bar: Stats + Controls (zero overlap) */}
+        <div className="ss-hero__footer">
+          <div className="ss-hero__stats">
+            {stats.map((s) => (
+              <div className="ss-hero__stat" key={s.label}>
+                <span className="ss-hero__stat-num">{s.num}</span>
+                <span className="ss-hero__stat-label">{s.label}</span>
+              </div>
+            ))}
+          </div>
 
-      <div className="slider-dots">
-        {slides.map((_, index) => (
-          <button
-            key={index}
-            className={`dot ${index === currentSlide ? 'active' : ''}`}
-            onClick={() => goToSlide(index)}
-          />
-        ))}
+          <div className="ss-hero__controls">
+            <div className="ss-hero__dots" role="tablist" aria-label="Slide pagination">
+              {slides.map((s, i) => (
+                <button
+                  key={s.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={i === current}
+                  className={`ss-hero__dot${i === current ? " active" : ""}`}
+                  onClick={() => setCurrent(i)}
+                  aria-label={`Go to slide ${i + 1}`}
+                />
+              ))}
+            </div>
+
+            <div className="ss-hero__arrows">
+              <button
+                type="button"
+                className="ss-hero__nav"
+                onClick={prev}
+                aria-label="Previous slide"
+              >
+                <FiChevronLeft />
+              </button>
+              <button
+                type="button"
+                className="ss-hero__nav"
+                onClick={next}
+                aria-label="Next slide"
+              >
+                <FiChevronRight />
+              </button>
+            </div>
+          </div>
+        </div>
       </div>
-    </div>
+    </section>
   );
 }

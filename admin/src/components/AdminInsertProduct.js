@@ -7,135 +7,180 @@ import IsLogedIn from "../helpers/FunctionalCookies";
 import showError, { showMessage } from "../helpers/toast-message";
 import { ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
+import { FiPlusCircle, FiPackage, FiTag, FiLayers, FiDollarSign, FiImage, FiAlignLeft } from "react-icons/fi";
 
 export default function AdminInsertProducts() {
+  IsLogedIn();
 
-    IsLogedIn();
+  let [title, setTitle] = useState("");
+  let [categoryid, setCategoryid] = useState("");
+  let [stock, setStock] = useState("");
+  let [price, setPrice] = useState("");
+  let [detail, setDetail] = useState("");
+  let [photo, setPhoto] = useState("");
+  let [category, setCategory] = useState([]);
 
-    let [title, setTitle] = useState();
-    let [categoryid, setCategoryid] = useState();
-    let [stock, setStock] = useState();
-    let [price, setPrice] = useState();
-    let [detail, setDetail] = useState();
-    let [photo, setPhoto] = useState();
-    let [category, setCategory] = useState([]);
-
-    let FetchCategory = function () {
-        if (category.length === 0) {
-            let ApiAddress = BaseAddress() + "category.php";
-            axios({
-                method: 'get',
-                url: ApiAddress,
-                responseType: 'json'
-            }).then((response) => {
-                console.log(response);
-                if (response.status === 200) {
-                    let data = response.data;
-                    if (data[0]['error'] !== 'no') {
-                        showError("Error Occured while fetching categories");
-                    }
-                    else if (data[1]['total'] === 0) {
-                        showError("No Data Found");
-                    }
-                    else {
-                        data.splice(0, 2);
-                        setCategory(data);
-                    }
-                }
-            }).catch((error) => {
-                showError("oops something went wrong, please contact developer....");
-            });
-        }
-    }
-
-    useEffect(() => {
-        FetchCategory();
-    });
-
-    let InsertProducts = function (e) {
-        e.preventDefault();
-        var ApiAddress = BaseAddress() + "insert_product.php";
-        var formData = new FormData();
-        formData.append("categoryid", categoryid);
-        formData.append("name", title);
-        formData.append("price", price);
-        formData.append("stock", stock);
-        formData.append("photo", photo);
-        formData.append("detail", detail);
-        axios({
-            method: 'post',
-            url: ApiAddress,
-            responseType: 'json',
-            data: formData,
-            config: { header: { 'content-type': 'enctype/form-data' } }
-        }).then((response) => {
-            console.log(response.data);
-            if (response.status == 200) {
-                let data = response.data;
-                if (data[0]['error'] != 'no')
-                    showError("Could not insert Product");
-                else if (data[1]['success'] == 'yes') {
-                    let message = data[2]['message'];
-                    showMessage(message);
-                    window.location = '/admin-products';
-                }
+  let FetchCategory = function () {
+    if (category.length === 0) {
+      let ApiAddress = BaseAddress() + "category.php";
+      axios({ method: "get", url: ApiAddress, responseType: "json" })
+        .then((response) => {
+          if (response.status === 200) {
+            let data = response.data;
+            if (data[0]["error"] !== "no") {
+              showError("Error fetching categories");
+            } else if (data[1]["total"] === 0) {
+              showError("No categories found");
+            } else {
+              data.splice(0, 2);
+              setCategory(data);
             }
-        }).catch((error) => {
-            showError("oops something went wrong, please contact developer....");
-        });
+          }
+        })
+        .catch(() => showError("Oops! Something went wrong."));
     }
-    return (<>
-        <AdminMenu />
-        <ToastContainer />
-        <div className="bg-indigo-200 capitalize">
-            <div className="container mx-auto p-5 flex justify-center items-center">
-                <div className="lg:w-2/3 md:w-3/4 sm:w-full bg-indigo-300 bg-opacity-50 rounded-lg p-4">
-                    <h2 className="text-gray-900 text-lg font-bold title-font mb-4"><i class="fa-solid fa-circle-plus fa-sm"></i> Add new product</h2>
-                    <form method="post" encType="multipart/form-data" onSubmit={(event) => InsertProducts(event)}>
-                        <div className="grid grid-cols-1 sm:grid-cols-1 md:grid-cols-2 gap-4">
-                            <div className="mb-4">
-                                <label htmlFor="title" className="leading-7 text-sm text-gray-900">Product title</label>
-                                <input type="text" id="title" className="w-full bg-gray-600 bg-opacity-20  focus:ring-2 focus:ring-blue-400 rounded border border-gray-600 focus:border-blue-500 text-base outline-none text-gray-900 py-1 px-3 leading-8 transition-colors duration-200 ease-in-out placeholder-gray-900" placeholder="Product title" name="title" required value={title} onChange={(event) => setTitle(event.target.value)} />
-                            </div>
-                            <div className="mb-4">
-                                <label htmlFor="stock" className="leading-7 text-sm text-gray-900">Stock</label>
-                                <input type="number" id="stock" className="w-full bg-gray-600 bg-opacity-20  focus:ring-2 focus:ring-blue-400 rounded border border-gray-600 focus:border-blue-500 text-base outline-none text-gray-900 py-1 px-3 leading-8 transition-colors duration-200 ease-in-out placeholder-gray-900" placeholder="Product stock" name="stock" required value={stock} onChange={(event) => setStock(event.target.value)} />
-                            </div>
-                            <div className="mb-4">
-                                <label htmlFor="photo" className="leading-7 text-sm text-gray-900">Select Photo</label>
-                                <input type="file" id="photo" className="w-full bg-gray-600 bg-opacity-20  focus:ring-2 focus:ring-blue-400 rounded border border-gray-600 focus:border-blue-500 text-base outline-none text-gray-900 py-1 px-3 leading-8 transition-colors duration-200 ease-in-out placeholder-gray-900" name="photo" accept="image/*" required onChange={(event) => setPhoto(event.target.files[0])} />
-                            </div>
-                            <div className="mb-4">
-                                <label htmlFor="price" className="leading-7 text-sm text-gray-900">Price</label>
-                                <input type="number" id="price" className="w-full bg-gray-600 bg-opacity-20  focus:ring-2 focus:ring-blue-400 rounded border border-gray-600 focus:border-blue-500 text-base outline-none text-gray-900 py-1 px-3 leading-8 transition-colors duration-200 ease-in-out placeholder-gray-900" placeholder="Product price" name="price" required value={price} onChange={(event) => setPrice(event.target.value)} />
-                            </div>
-                            <div className="mb-4">
-                                <label htmlFor="categoryid" className="leading-7 text-sm text-gray-900">Select Category</label>
-                                <select className="w-full bg-gray-600 bg-opacity-20  focus:ring-2 focus:ring-blue-400 rounded border border-gray-600 focus:border-blue-500 text-base outline-none text-gray-900 py-1 px-3 leading-8 transition-colors duration-200 ease-in-out placeholder-gray-900" required onChange={(event) => setCategoryid(event.target.value)} >
-                                    <option disabled selected className="text-gray-400">Select Category</option>
-                                    {
-                                        category.map((item) => {
-                                            return (<option value={item.id}>{item.title}</option>)
-                                        })
-                                    }
-                                </select>
-                            </div>
-                            <div className="mb-4">
-                                <label htmlFor="detail" className="leading-7 text-sm text-gray-900">Detail</label>
-                                <textarea className="w-full bg-gray-600 bg-opacity-20  focus:ring-2 focus:ring-blue-400 rounded border border-gray-600 focus:border-blue-500 text-base outline-none text-gray-900 py-1 px-3 leading-8 transition-colors duration-200 ease-in-out placeholder-gray-900" placeholder="Product description" id="detail" style={{ "height": "80px" }} name="detail" required onChange={(event) => setDetail(event.target.value)} />
-                            </div>
-                        </div>
-                        <div className="grid gap-4">
-                            <div className="mb-4">
-                                <div className="pt-2">
-                                    <button type="submit" className="text-white bg-blue-500 border-0 py-2 px-8 focus:outline-none hover:bg-blue-600 rounded text-lg w-full">Save</button>
-                                </div>
-                            </div>
-                        </div>
-                    </form>
-                </div>
-            </div>
+  };
+
+  useEffect(() => { FetchCategory(); });
+
+  let InsertProducts = function (e) {
+    e.preventDefault();
+    var ApiAddress = BaseAddress() + "insert_product.php";
+    var formData = new FormData();
+    formData.append("categoryid", categoryid);
+    formData.append("name", title);
+    formData.append("price", price);
+    formData.append("stock", stock);
+    formData.append("photo", photo);
+    formData.append("detail", detail);
+    axios({
+      method: "post", url: ApiAddress, responseType: "json", data: formData,
+      config: { header: { "content-type": "enctype/form-data" } },
+    })
+      .then((response) => {
+        if (response.status === 200) {
+          let data = response.data;
+          if (data[0]["error"] !== "no") showError("Could not insert product");
+          else if (data[1]["success"] === "yes") {
+            showMessage(data[2]["message"]);
+            window.location = "/admin-products";
+          }
+        }
+      })
+      .catch(() => showError("Oops! Something went wrong."));
+  };
+
+  return (
+    <>
+      <AdminMenu />
+      <ToastContainer />
+      <div className="adm-page">
+        <div className="adm-page-hero">
+          <div className="adm-page-hero__icon"><FiPlusCircle /></div>
+          <div>
+            <h1 className="adm-page-hero__title">Add New Product</h1>
+            <p className="adm-page-hero__sub">Fill in the details to list a new product</p>
+          </div>
         </div>
-        <Footer />
-    </>);
+
+        <div className="adm-card adm-form-card">
+          <div className="adm-card__head">
+            <h2 className="adm-card__title"><FiPackage /> Product Information</h2>
+          </div>
+          <div className="adm-card__body">
+            <form method="post" encType="multipart/form-data" onSubmit={(e) => InsertProducts(e)}>
+              <div className="adm-form-grid">
+                <div className="adm-form-group">
+                  <label className="adm-form-label"><FiPackage /> Product Title</label>
+                  <input
+                    type="text"
+                    className="adm-form-input"
+                    placeholder="e.g. Premium Wireless Headphones"
+                    name="title"
+                    required
+                    value={title}
+                    onChange={(e) => setTitle(e.target.value)}
+                  />
+                </div>
+
+                <div className="adm-form-group">
+                  <label className="adm-form-label"><FiLayers /> Stock Quantity</label>
+                  <input
+                    type="number"
+                    className="adm-form-input"
+                    placeholder="e.g. 100"
+                    name="stock"
+                    required
+                    value={stock}
+                    onChange={(e) => setStock(e.target.value)}
+                  />
+                </div>
+
+                <div className="adm-form-group">
+                  <label className="adm-form-label"><FiTag /> Category</label>
+                  <select
+                    className="adm-form-select"
+                    name="category"
+                    required
+                    value={categoryid}
+                    onChange={(e) => setCategoryid(e.target.value)}
+                  >
+                    <option value="">Select a category…</option>
+                    {category.map((cat) => (
+                      <option key={cat.id} value={cat.id}>{cat.title}</option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="adm-form-group">
+                  <label className="adm-form-label"><FiDollarSign /> Price (₹)</label>
+                  <input
+                    type="number"
+                    className="adm-form-input"
+                    placeholder="e.g. 1999"
+                    name="price"
+                    required
+                    value={price}
+                    onChange={(e) => setPrice(e.target.value)}
+                  />
+                </div>
+
+                <div className="adm-form-group adm-form-group--full">
+                  <label className="adm-form-label"><FiImage /> Product Photo</label>
+                  <input
+                    type="file"
+                    className="adm-form-input adm-form-file"
+                    name="photo"
+                    accept="image/*"
+                    required
+                    onChange={(e) => setPhoto(e.target.files[0])}
+                  />
+                </div>
+
+                <div className="adm-form-group adm-form-group--full">
+                  <label className="adm-form-label"><FiAlignLeft /> Product Description</label>
+                  <textarea
+                    className="adm-form-textarea"
+                    name="detail"
+                    placeholder="Enter a detailed product description…"
+                    rows={5}
+                    required
+                    value={detail}
+                    onChange={(e) => setDetail(e.target.value)}
+                  />
+                </div>
+              </div>
+
+              <div className="adm-form-actions">
+                <button type="submit" className="adm-btn adm-btn--primary">
+                  <FiPlusCircle /> Add Product
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+      <Footer />
+    </>
+  );
 }

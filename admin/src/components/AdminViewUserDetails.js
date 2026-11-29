@@ -1,95 +1,95 @@
-import React, { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
-import AdminMenu from './AdminMenu';
-import Footer from './Footer';
+import React, { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
+import AdminMenu from "./AdminMenu";
+import Footer from "./Footer";
 import BaseAddress from "../helpers/BaseAddress";
 import axios from "axios";
 import showError from "../helpers/toast-message";
 import { ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
-import IsLogedIn from '../helpers/FunctionalCookies';
+import IsLogedIn from "../helpers/FunctionalCookies";
+import { FiUser, FiMail, FiPhone, FiCreditCard, FiArrowLeft, FiUsers } from "react-icons/fi";
 
 function AdminViewUserDetails() {
-
   IsLogedIn();
 
-  let [id, setId] = useState('');
-  let [email, setEmail] = useState('');
-  let [mobile, setMobile] = useState('');
+  let [id, setId] = useState("");
+  let [email, setEmail] = useState("");
+  let [mobile, setMobile] = useState("");
 
   let FetchUsers = function () {
     let url = window.location.href;
-    let last_position_of_slash = url.lastIndexOf("/") + 1;
-    let id = url.substring(last_position_of_slash);
-    let apiAddress = BaseAddress() + "users.php?id=" + id;
-    axios({
-      url: apiAddress,
-      method: 'get',
-      responseType: 'json'
-    }).then((response) => {
-      console.log(response.data);
-      if (response.status === 200) {
-        let data = response.data;
-        if (data[0]['error'] !== 'no') {
-          showError("Error Occured while fetching users");
+    let uid = url.substring(url.lastIndexOf("/") + 1);
+    let apiAddress = BaseAddress() + "users.php?id=" + uid;
+    axios({ url: apiAddress, method: "get", responseType: "json" })
+      .then((response) => {
+        if (response.status === 200) {
+          let data = response.data;
+          if (data[0]["error"] !== "no") { showError("Error fetching user"); return; }
+          if (data[1]["total"] === 0) { showError("No user found"); return; }
+          const found = response.data.find((obj) => obj.id === uid);
+          if (found) {
+            setId(found.id);
+            setEmail(found.email);
+            setMobile(found.mobile);
+          }
         }
-        else if (data[1]['total'] === 0) {
-          showError("No Data Found");
-        }
-        else {
-          const foundObject = response.data.find(obj => obj.id === id);
-          setId(foundObject.id);
-          setEmail(foundObject.email);
-          setMobile(foundObject.mobile);
-        }
-      }
-    }).catch((error) => {
-      showError('oops something went wrong, please contact developer....');
-    });
-  }
+      })
+      .catch(() => showError("Oops! Something went wrong."));
+  };
 
-  useEffect(() => {
-    FetchUsers()
-  });
+  useEffect(() => { FetchUsers(); }, []);
 
   return (
     <>
       <AdminMenu />
       <ToastContainer />
-      <div className="flex items-center justify-center bg-indigo-200 mt-36 mb-15">
-        <div className="relative flex w-104 flex-col rounded-xl bg-indigo-100 bg-clip-border text-gray-700 shadow-md">
-          <div className="p-10">
-            <div className="flex items-center justify-between">
-              <h5 className="block font-sans text-xl font-semibold leading-snug tracking-normal text-blue-gray-900 antialiased">
-                <i class="fas fa-user fa-xs"></i> User Details
-              </h5>
-              <Link to="/admin-users" className="block font-sans text-sm font-bold leading-normal text-blue-500 antialiased hover:underline">
-                View all
-              </Link>
-            </div>
-            <div className="divide-y divide-gray-200 mt-5">
-              <div className="flex items-center justify-between pb-3 pt-3 last:pb-0">
-                <div className="flex items-center gap-x-3 mr-5">
-                  <img src="/Images/images.jpeg" alt="" className="relative inline-block h-14 w-14 rounded-full object-cover object-center mr-2" />
-                  <div>
-                    <p className="block font-sans text-m font-light leading-normal text-gray-700 antialiased capitalize">
-                      <span className='font-semibold'> User id - </span> {id}
-                    </p>
-                    <p className="block font-sans text-m font-light leading-normal text-gray-700 antialiased capitalize">
-                      <span className='font-semibold'> Email id - </span> {email}
-                    </p>
-                    <p className="block font-sans text-m font-light leading-normal text-gray-700 antialiased capitalize">
-                      <span className='font-semibold'> Mobile No - </span> {mobile}
-                    </p>
-                  </div>
-                </div>
+      <div className="adm-page">
+        <div className="adm-page-hero">
+          <div className="adm-page-hero__icon"><FiUser /></div>
+          <div>
+            <h1 className="adm-page-hero__title">User Details</h1>
+            <p className="adm-page-hero__sub">Profile information for user #{id}</p>
+          </div>
+        </div>
+
+        <div className="adm-card adm-form-card adm-form-card--narrow">
+          <div className="adm-card__head">
+            <h2 className="adm-card__title"><FiUsers /> Account Profile</h2>
+          </div>
+          <div className="adm-card__body">
+            <div className="adm-user-avatar">
+              <div className="adm-user-avatar__circle">
+                {email ? email.charAt(0).toUpperCase() : "U"}
               </div>
+            </div>
+
+            <div className="adm-detail-row">
+              <span className="adm-detail-label"><FiCreditCard /> User ID</span>
+              <span className="adm-detail-value">
+                <span className="adm-badge adm-badge--orange">#{id}</span>
+              </span>
+            </div>
+            <div className="adm-detail-row">
+              <span className="adm-detail-label"><FiMail /> Email Address</span>
+              <span className="adm-detail-value">{email}</span>
+            </div>
+            <div className="adm-detail-row">
+              <span className="adm-detail-label"><FiPhone /> Mobile Number</span>
+              <span className="adm-detail-value">{mobile}</span>
+            </div>
+
+            <div className="adm-form-actions" style={{ marginTop: "2rem" }}>
+              <Link to="/admin-users" className="adm-btn adm-btn--ghost">
+                <FiArrowLeft /> Back to Users
+              </Link>
             </div>
           </div>
         </div>
       </div>
       <Footer />
     </>
-  )
+  );
 }
+
 export default AdminViewUserDetails;

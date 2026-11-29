@@ -1,16 +1,16 @@
-import { useCookies } from 'react-cookie'; 
-import { useNavigate } from 'react-router-dom';
-import { useEffect } from 'react';
+import { useCookies } from "react-cookie";
+import { useNavigate } from "react-router-dom";
+import { useEffect } from "react";
 
-function Logout()
-{
-    useEffect(() => {
-        navigate('/');
-      }, []);
+function Logout() {
+  const navigate = useNavigate();
+  const [, , removeCookie] = useCookies(["user"]);
 
-    //create function 
-    const navigate = useNavigate();
-    const [cookies, setCookie, removeCookie] = useCookies(['user']);
+  useEffect(() => {
     removeCookie("userid");
+    navigate("/");
+  }, [navigate, removeCookie]);
+
+  return null;
 }
 export default Logout;

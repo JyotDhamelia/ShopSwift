@@ -5,169 +5,111 @@ import Footer from "./Footer";
 import IsLogedIn from "../helpers/FunctionalCookies";
 import BaseAddress from "../helpers/BaseAddress";
 import axios from "axios";
-import showError from "../helpers/toast-message";
 import { ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
+import {
+  FiGrid, FiPackage, FiUsers, FiShoppingCart,
+  FiArrowRight, FiTrendingUp, FiPlus, FiShoppingBag
+} from "react-icons/fi";
 
 function AdminHome() {
+  IsLogedIn();
 
-    IsLogedIn();
+  let [totalCategories, setTotalcategories] = useState("—");
+  let [totalUsers, setTotalusers] = useState("—");
+  let [totalProducts, setTotalproducts] = useState("—");
+  let [totalOrders, setTotalorders] = useState("—");
 
-    let [totalCategories, setTotalcategories] = useState('');
-    let [totalUsers, setTotalusers] = useState('');
-    let [totalProducts, setTotalproducts] = useState('');
-    let [totalOrders, setTotalorders] = useState('');
+  const fetchStat = (url, setter) =>
+    axios({ url: BaseAddress() + url, method: "get", responseType: "json" })
+      .then(r => { if (r.status === 200 && r.data[0]["error"] === "no") setter(r.data[1]["total"]); })
+      .catch(() => {});
 
-    let FetchCategory = function () {
-        let apiAddress = BaseAddress() + "category.php";
-        axios({
-            url: apiAddress,
-            method: 'get',
-            responseType: 'json'
-        }).then((response) => {
-            console.log(response.data);
-            if (response.status === 200) {
-                let data = response.data;
-                if (data[0]['error'] !== 'no') {
-                    showError("Error Occured while fetching categories");
-                }
-                else if (data[1]['total'] === 0) {
-                    showError("No Data Found");
-                }
-                else {
-                    setTotalcategories(data[1]['total']);
-                }
-            }
-        }).catch((error) => {
-            showError('oops something went wrong, please contact developer....');
-        });
-    }
+  useEffect(() => {
+    fetchStat("category.php", setTotalcategories);
+    fetchStat("users.php", setTotalusers);
+    fetchStat("product.php", setTotalproducts);
+    fetchStat("orders.php", setTotalorders);
+  }, []);
 
-    let FetchOrders = function () {
-        let apiAddress = BaseAddress() + "orders.php";
-        axios({
-            url: apiAddress,
-            method: 'get',
-            responseType: 'json'
-        }).then((response) => {
-            console.log(response.data);
-            if (response.status === 200) {
-                let data = response.data;
-                if (data[0]['error'] !== 'no') {
-                    showError("Error Ocuured while fetching orders");
-                }
-                else if (data[1]['total'] === 0) {
-                    showError("No Data Found");
-                }
-                else {
-                    setTotalorders(data[1]['total']);
-                }
-            }
-        }).catch((error) => {
-            showError('oops something went wrong, please contact developer....');
-        });
-    }
+  const stats = [
+    { icon: <FiGrid />, num: totalCategories, label: "Categories", link: "/admin-category" },
+    { icon: <FiPackage />, num: totalProducts, label: "Products", link: "/admin-products" },
+    { icon: <FiUsers />, num: totalUsers, label: "Customers", link: "/admin-users" },
+    { icon: <FiShoppingCart />, num: totalOrders, label: "Orders", link: "/admin-orders" },
+  ];
 
-    let FetchProducts = function () {
-        let apiAddress = BaseAddress() + "product.php";
-        axios({
-            url: apiAddress,
-            method: 'get',
-            responseType: 'json'
-        }).then((response) => {
-            console.log(response.data);
-            if (response.status === 200) {
-                let data = response.data;
-                if (data[0]['error'] !== "no") {
-                    showError("Error Occured while fetching products");
-                }
-                else if (data[1]['total'] === 0) {
-                    showError("No Data Found")
-                }
-                else {
-                    setTotalproducts(data[1]['total']);
-                }
-            }
-        }).catch((error) => {
-            showError('oops something went wrong, please contact developer....');
-        });
-    }
+  const quickLinks = [
+    { label: "Add Category", link: "/admin-insert-category", icon: <FiGrid /> },
+    { label: "Add Product", link: "/admin-insert-products", icon: <FiPackage /> },
+    { label: "View Orders", link: "/admin-orders", icon: <FiShoppingCart /> },
+    { label: "Manage Users", link: "/admin-users", icon: <FiUsers /> },
+  ];
 
-    let FetchUsers = function () {
-        let apiAddress = BaseAddress() + "users.php";
-        axios({
-            url: apiAddress,
-            method: 'get',
-            responseType: 'json'
-        }).then((response) => {
-            console.log(response.data);
-            if (response.status === 200) {
-                let data = response.data;
-                if (data[0]['error'] !== 'no') {
-                    showError("Error Occured while fetching users");
-                }
-                else if (data[1]['total'] === 0) {
-                    showError("No Data Found");
-                }
-                else {
-                    setTotalusers(data[1]['total']);
-                }
-            }
-        }).catch((error) => {
-            showError('oops something went wrong, please contact developer....');
-        });
-    }
+  return (
+    <>
+      <AdminMenu />
+      <ToastContainer />
 
-    useEffect(() => {
-        FetchCategory();
-        FetchUsers();
-        FetchOrders();
-        FetchProducts();
-    });
-
-    return (<>
-        <AdminMenu />
-        <ToastContainer />
-        <div className="container mx-auto mt-28 mb-24">
-            <h2 className="text-2xl text-gray-700 font-semibold text-center mb-16"><i class="fa-solid fa-face-smile fa-sm"></i> Welcome Admin</h2>
-            <div className="flex justify-center">
-                <div className="grid grid-cols-2 gap-6">
-                    <div className="col-span-1">
-                        <div className="bg-blue-500 p-5 rounded-lg shadow-lg hover:bg-blue-600 transition duration-300 ease-in-out">
-                            <Link to="/admin-category" className="text-white">
-                                <div className="text-4xl font-semibold">{totalCategories} Types</div>
-                                <div className="text-sm mt-2">View Types</div>
-                            </Link>
-                        </div>
-                    </div>
-                    <div className="col-span-1">
-                        <div className="bg-green-500 p-5 rounded-lg shadow-lg hover:bg-green-600 transition duration-300 ease-in-out">
-                            <Link to="/admin-products" className="text-white">
-                                <div className="text-4xl font-semibold">{totalProducts} Items</div>
-                                <div className="text-sm mt-2">View Products</div>
-                            </Link>
-                        </div>
-                    </div>
-                    <div className="col-span-1">
-                        <div className="bg-yellow-500 p-5 rounded-lg shadow-lg hover:bg-yellow-600 transition duration-300 ease-in-out">
-                            <Link to="/admin-users" className="text-white">
-                                <div className="text-4xl font-semibold">{totalUsers} Users</div>
-                                <div className="text-sm mt-2">View Users</div>
-                            </Link>
-                        </div>
-                    </div>
-                    <div className="col-span-1">
-                        <div className="bg-gray-600 p-5 rounded-lg shadow-lg hover:bg-gray-700 transition duration-300 ease-in-out">
-                            <Link to="/admin-orders" className="text-white">
-                                <div className="text-4xl font-semibold">{totalOrders} Order</div>
-                                <div className="text-sm mt-2">View Orders</div>
-                            </Link>
-                        </div>
-                    </div>
-                </div>
+      <main className="adm-page">
+        <div className="adm-page-hero" style={{ justifyContent: "space-between", flexWrap: "wrap" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: "18px" }}>
+            <div className="adm-page-hero__icon"><FiTrendingUp /></div>
+            <div>
+              <h1 className="adm-page-hero__title">Store Overview</h1>
+              <p className="adm-page-hero__sub">Monitor catalog, customers, and order activity at a glance</p>
             </div>
+          </div>
+          <Link to="/admin-insert-products" className="adm-btn adm-btn--primary">
+            <FiPlus /> Add Product
+          </Link>
         </div>
-        <Footer />
-    </>);
+
+        {/* Stats */}
+        <div className="adm-stat-grid">
+          {stats.map(s => (
+            <Link key={s.label} to={s.link} style={{ textDecoration: "none" }}>
+              <div className="adm-stat">
+                <div className="adm-stat__icon">{s.icon}</div>
+                <div style={{ flex: 1 }}>
+                  <div className="adm-stat__num" style={{ fontVariantNumeric: "tabular-nums" }}>{s.num}</div>
+                  <div className="adm-stat__label">{s.label}</div>
+                </div>
+                <FiArrowRight style={{ color: "var(--text-muted)", fontSize: "1rem" }} />
+              </div>
+            </Link>
+          ))}
+        </div>
+
+        {/* Quick Actions */}
+        <div className="adm-card">
+          <div className="adm-card__head">
+            <FiShoppingBag style={{ color: "var(--clr-orange-500)", fontSize: "1.1rem" }} />
+            <span className="adm-card__title">Quick Actions</span>
+          </div>
+          <div className="adm-card__body">
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))", gap: "14px" }}>
+              {quickLinks.map(q => (
+                <Link
+                  key={q.label}
+                  to={q.link}
+                  className="adm-btn adm-btn--outline"
+                  style={{ justifyContent: "space-between", padding: "14px 18px" }}
+                >
+                  <span style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                    {q.icon} {q.label}
+                  </span>
+                  <FiArrowRight />
+                </Link>
+              ))}
+            </div>
+          </div>
+        </div>
+      </main>
+
+      <Footer />
+    </>
+  );
 }
+
 export default AdminHome;

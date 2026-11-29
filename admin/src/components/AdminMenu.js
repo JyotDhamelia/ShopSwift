@@ -1,27 +1,70 @@
-import React from "react";
+import React, { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
+import {
+  FiHome, FiGrid, FiPackage, FiUsers,
+  FiShoppingCart, FiKey, FiLogOut, FiSun, FiMoon
+} from "react-icons/fi";
+import BrandLogo from "./BrandLogo";
 
 export default function AdminMenu() {
-    return (<>
-        <header class="text-gray-900 bg-indigo-300 body-font border-b border-opacity-20">
-            <div class="container mx-auto flex flex-wrap p-4 flex-col md:flex-row items-center">
-                <a href="/admin-home" class="flex title-font font-medium items-center text-gray-900 mb-4 md:mb-0">
-                    <div>
-                        <img src="/Images/Shop-Swift.jpg" height="60" width="60" />
-                    </div>
-                    <span class="ml-3 text-xl font-bold">Shop-Swift<span className="text-sm font-semibold"> (Admin Panel)</span></span>
-                </a>
-                <nav class="md:ml-auto flex flex-wrap items-center text-base text-gray-900 justify-center">
-                    <Link class="mr-5 text-gray-900 hover:text-gray-600 font-bold" to="/admin-home"><i class="fas fa-home fa-2xs"></i> Home</Link>
-                    <Link class="mr-5 text-gray-900 hover:text-gray-600 font-bold" to="/admin-category"><i class="fa-solid fa-boxes-packing fa-2xs"></i> Categories</Link>
-                    <Link class="mr-5 text-gray-900 hover:text-gray-600 font-bold" to="/admin-products"><i class="fa-solid fa-boxes-packing fa-2xs"></i> Products</Link>
-                    <Link class="mr-5 text-gray-900 hover:text-gray-600 font-bold" to="/admin-users"><i class="fas fa-user fa-2xs"></i> Customers</Link>
-                    <Link class="mr-5 text-gray-900 hover:text-gray-600 font-bold" to="/admin-orders"><i class="fa-solid fa-cart-shopping fa-2xs"></i> Orders</Link>
-                    <Link class="mr-3 text-gray-900 hover:text-gray-600 font-bold" to="/admin-change-password"><i class="fa-solid fa-key fa-2xs"></i> Change Password</Link>
-                    <span className="text-gray-900 font-bold">|</span>
-                    <Link class="ml-3 text-gray-900 hover:text-gray-600 font-bold" to="/admin-logout">Log Out  <i class="fa-solid fa-right-from-bracket fa-2xs"></i></Link>
-                </nav>
-            </div>
-        </header>
-    </>);
+  const [theme, setTheme] = useState(() => localStorage.getItem("ss-admin-theme") || "light");
+  const [menuOpen, setMenuOpen] = useState(false);
+
+  useEffect(() => {
+    document.documentElement.setAttribute("data-theme", theme);
+    localStorage.setItem("ss-admin-theme", theme);
+  }, [theme]);
+
+  const NavLinks = ({ mobile = false }) => (
+    <ul className="adm-nav" onClick={() => mobile && setMenuOpen(false)}>
+      <li><Link className="adm-nav__link" to="/admin-home"><FiHome />Home</Link></li>
+      <li><Link className="adm-nav__link" to="/admin-category"><FiGrid />Categories</Link></li>
+      <li><Link className="adm-nav__link" to="/admin-products"><FiPackage />Products</Link></li>
+      <li><Link className="adm-nav__link" to="/admin-users"><FiUsers />Customers</Link></li>
+      <li><Link className="adm-nav__link" to="/admin-orders"><FiShoppingCart />Orders</Link></li>
+      <li><Link className="adm-nav__link" to="/admin-change-password"><FiKey />Password</Link></li>
+      <li><Link className="adm-nav__link adm-nav__link--logout" to="/admin-logout"><FiLogOut />Logout</Link></li>
+    </ul>
+  );
+
+  return (
+    <header className="adm-navbar">
+      <div className="adm-navbar__wrap">
+        <div className="adm-navbar__inner">
+          {/* Brand */}
+          <BrandLogo variant="nav" to="/admin-home" />
+
+          {/* Desktop nav */}
+          <div className="adm-nav-desktop">
+            <NavLinks />
+          </div>
+
+          {/* Controls */}
+          <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+            <button
+              className="adm-theme-toggle"
+              onClick={() => setTheme(t => t === "light" ? "dark" : "light")}
+              aria-label="Toggle theme"
+            >
+              {theme === "dark" ? <FiSun /> : <FiMoon />}
+            </button>
+            <button
+              className="adm-hamburger"
+              onClick={() => setMenuOpen(o => !o)}
+              aria-label="Toggle menu"
+            >
+              <span /><span /><span />
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* Mobile menu */}
+      <div className={`adm-mobile-menu${menuOpen ? " open" : ""}`}>
+        <div className="adm-navbar__wrap">
+          <NavLinks mobile />
+        </div>
+      </div>
+    </header>
+  );
 }

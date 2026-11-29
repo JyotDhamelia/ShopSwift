@@ -7,81 +7,116 @@ import showError, { showMessage } from "../helpers/toast-message";
 import { ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 import { Link } from "react-router-dom";
+import AdminMenu from "./AdminMenu";
+import Footer from "./Footer";
+import { FiLock, FiSave, FiArrowLeft } from "react-icons/fi";
 
-function ForgotPassword() {
+function AdminForgotPassword() {
+  let [currentPassword, setCurrentPassword] = useState("");
+  let [newPassword, setNewPassword] = useState("");
+  let [confirmPassword, setConfirmPassword] = useState("");
+  let [cookies] = useCookies("user");
 
-    let [currentPassword, setCurrentPassword] = useState();
-    let [newPassword, setNewPassword] = useState();
-    let [confirmPassword, setConfirmPassword] = useState();
-    let [cookies, setCookies] = useCookies('user');
+  let ChangePassword = function (event) {
+    event.preventDefault();
 
-    let ChangePassword = function (event) {
-        console.log(currentPassword);
-        console.log(newPassword);
-        console.log(confirmPassword);
-        console.log(cookies['userid']);
-        event.preventDefault();
+    if (newPassword !== confirmPassword) {
+      showError("New Password & Confirm Password do not match.");
+      return;
+    }
 
-        if (newPassword !== confirmPassword) {
-            showError("New Password & Confirm Password did not matched.");
-            return;
+    let apiAddress = BaseAddress() + "change_password.php";
+    let formData = new FormData();
+    formData.append("id", cookies["userid"]);
+    formData.append("password", currentPassword);
+    formData.append("newpassword", newPassword);
+
+    axios({ url: apiAddress, method: "post", responseType: "json", data: formData })
+      .then((response) => {
+        if (response.status === 200) {
+          let data = response.data;
+          if (data[0]["error"] !== "no") {
+            showError("Error while changing password");
+          } else if (data[1]["success"] === "yes") {
+            showMessage(data[2]["message"]);
+            window.location = "/admin-home";
+          }
         }
+      })
+      .catch(() => showError("Oops! Something went wrong."));
+  };
 
-        let apiAddress = BaseAddress() + "change_password.php";
-        let formData = new FormData();
+  return (
+    <>
+      <AdminMenu />
+      <ToastContainer />
+      <div className="adm-page">
+        <div className="adm-page-hero">
+          <div className="adm-page-hero__icon"><FiLock /></div>
+          <div>
+            <h1 className="adm-page-hero__title">Change Password</h1>
+            <p className="adm-page-hero__sub">Update your admin account password</p>
+          </div>
+        </div>
 
-        formData.append("id", cookies["userid"]);
-        formData.append("password", currentPassword);
-        formData.append("newpassword", newPassword);
+        <div className="adm-card adm-form-card adm-form-card--narrow">
+          <div className="adm-card__head">
+            <h2 className="adm-card__title"><FiLock /> Security Settings</h2>
+          </div>
+          <div className="adm-card__body">
+            <form method="post" encType="multipart/form-data" onSubmit={(e) => ChangePassword(e)}>
+              <div className="adm-form-group">
+                <label className="adm-form-label">Current Password</label>
+                <input
+                  type="password"
+                  className="adm-form-input"
+                  name="currentpassword"
+                  id="currentpassword"
+                  required
+                  value={currentPassword}
+                  onChange={(e) => setCurrentPassword(e.target.value)}
+                />
+              </div>
+              <div className="adm-form-group">
+                <label className="adm-form-label">New Password</label>
+                <input
+                  type="password"
+                  className="adm-form-input"
+                  name="newpassword"
+                  id="newpassword"
+                  required
+                  value={newPassword}
+                  onChange={(e) => setNewPassword(e.target.value)}
+                />
+              </div>
+              <div className="adm-form-group">
+                <label className="adm-form-label">Confirm New Password</label>
+                <input
+                  type="password"
+                  className="adm-form-input"
+                  name="confirmPassword"
+                  id="confirmPassword"
+                  required
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                />
+              </div>
 
-        axios({
-            url: apiAddress,
-            method: 'post',
-            responseType: 'json',
-            data: formData
-        }).then((response) => {
-            console.log(response.data);
-            if (response.status === 200) {
-                let data = response.data;
-                if (data[0]['error'] !== 'no') {
-                    showError("Error Occured while changing password");
-                }
-                else if (data[1]['success'] === 'yes') {
-                    let message = data[2]['message'];
-                    showMessage(message);
-                    window.location = '/admin-home';
-                }
-            }
-            window.location = '/admin-home';
-        });
-    };
-
-    return (<>
-    <ToastContainer />
-        <section className="bg-indigo-200 body-font mt-32 flex justify-center items-center">
-            <div className="container flex flex-col justify-center items-center mx-auto">
-                <div className="lg:w-2/3 md:w-1/2 bg-indigo-300 bg-opacity-50 rounded-lg p-8 w-full">
-                    <h2 className="text-gray-900 text-lg font-bold title-font mb-5 "><i class="fa-solid fa-key fa-sm"></i> Change Password</h2>
-                    <form method="post" encType="multipart/form/data" onSubmit={(event) => ChangePassword(event)}>
-                        <div className="relative mb-4">
-                            <label htmlFor="email" className="leading-7 text-sm text-gray-900">Current Password</label>
-                            <input type="password" id="currentpassword" name="currentpassword" className="w-full bg-gray-600 bg-opacity-20  focus:ring-2 focus:ring-blue-400 rounded border border-gray-600 focus:border-blue-500 text-base outline-none text-gray-900 py-1 px-3 leading-8 transition-colors duration-200 ease-in-out" required value={currentPassword}
-                                onChange={(event) => setCurrentPassword(event.target.value)} />
-                        </div>
-                        <div className="relative mb-4">
-                            <label htmlFor="email" className="leading-7 text-sm text-gray-900">New Password</label>
-                            <input type="password" id="newpassword" name="newpassword" className="w-full bg-gray-600 bg-opacity-20  focus:ring-2 focus:ring-blue-400 rounded border border-gray-600 focus:border-blue-500 text-base outline-none text-gray-900 py-1 px-3 leading-8 transition-colors duration-200 ease-in-out" required value={newPassword} onChange={(event) => setNewPassword(event.target.value)} />
-                        </div>
-                        <div className="relative mb-4">
-                            <label htmlFor="Password" className="leading-7 text-sm text-gray-900">Confirm Password</label>
-                            <input type="password" id="confirmPassword" name="confirmPassword" className="w-full bg-gray-600 bg-opacity-20  focus:ring-2 focus:ring-blue-400 rounded border border-gray-600 focus:border-blue-500 text-base outline-none text-gray-900 py-1 px-3 leading-8 transition-colors duration-200 ease-in-out" required value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} />
-                        </div>
-                        <button type="submit" className="text-white bg-blue-500 border-0 py-2 px-8 focus:outline-none hover:bg-blue-600 rounded text-lg"><i class="fas fa-save fa-sm"></i> Save New Password</button>
-                        <p className="text-s mt-3 text-gray-800">Go to Login - <Link to="/" className="text-blue-500 hover:text-blue-700">Go Back</Link></p>
-                    </form>
-                </div>
-            </div>
-        </section>
-    </>)
+              <div className="adm-form-actions adm-form-actions--spread">
+                <Link to="/admin-home" className="adm-btn adm-btn--ghost">
+                  <FiArrowLeft /> Cancel
+                </Link>
+                <button type="submit" className="adm-btn adm-btn--primary">
+                  <FiSave /> Save Password
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+      <Footer />
+    </>
+  );
 }
-export default ForgotPassword;
+
+export default AdminForgotPassword;
