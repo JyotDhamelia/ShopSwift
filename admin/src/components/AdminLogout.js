@@ -1,9 +1,13 @@
-import { useCookies } from "react-cookie";
+import { useEffect } from "react";
+import { clearAdminSession } from "../helpers/adminAuth";
 
 function AdminLogout() {
-    const [, , removeCookie] = useCookies('user');
-    removeCookie('userid');
-    window.location = '/';
+  useEffect(() => {
+    clearAdminSession();
+    window.location = "/";
+  }, []);
+
+  return null;
 }
 
 export default AdminLogout;

@@ -1,12 +1,12 @@
-import { useCookies } from "react-cookie";
+import { useEffect } from "react";
+import { isAdminAuthenticated } from "./adminAuth";
 
-function IsLogedIn()
-{
-    let [cookies] = useCookies('user');
-    if(cookies.userid === undefined)
-    {
-        alert("Please Log In");
-        window.location = '/';
+function IsLogedIn() {
+  useEffect(() => {
+    if (!isAdminAuthenticated()) {
+      window.location = "/";
     }
+  }, []);
 }
+
 export default IsLogedIn;

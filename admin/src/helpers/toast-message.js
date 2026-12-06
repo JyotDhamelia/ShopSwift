@@ -2,26 +2,20 @@ import { toast } from 'react-toastify';
 
 export default function showError(message) {
     toast.error(message, {
-        position: "bottom-center",
-        autoClose: 2000, 
-        hideProgressBar: false,
+        position: "bottom-right",
+        autoClose: 2500,
+        hideProgressBar: true,
         closeOnClick: true,
         pauseOnHover: true,
-        draggable: true,
-        progress: undefined,
-        theme: "colored",
     });
-};
+}
 
 export function showMessage(message) {
     toast.success(message, {
-        position: "bottom-center",
-        autoClose: 1000, 
-        hideProgressBar: false,
+        position: "bottom-right",
+        autoClose: 2000,
+        hideProgressBar: true,
         closeOnClick: true,
         pauseOnHover: true,
-        draggable: true,
-        progress: undefined,
-        theme: "colored",
     });
-};
+}

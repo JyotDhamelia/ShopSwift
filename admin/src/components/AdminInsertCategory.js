@@ -1,43 +1,41 @@
 import React, { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import AdminMenu from "./AdminMenu";
 import Footer from "./Footer";
-import BaseAddress from "../helpers/BaseAddress";
-import axios from "axios";
+import api, { getErrorMessage } from "../services/api";
 import IsLogedIn from "../helpers/FunctionalCookies";
 import showError, { showMessage } from "../helpers/toast-message";
 import { ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 import { FiPlusCircle, FiGrid, FiImage, FiToggleLeft } from "react-icons/fi";
+import FileUploadField from "./FileUploadField";
 
 export default function AdminInsertCategory() {
   IsLogedIn();
 
-  let [title, setTitle] = useState("");
-  let [photo, setPhoto] = useState("");
-  let [isLive, setisLive] = useState("1");
+  const [title, setTitle] = useState("");
+  const [photo, setPhoto] = useState(null);
+  const [isLive, setisLive] = useState("true");
+  const [submitting, setSubmitting] = useState(false);
+  const navigate = useNavigate();
 
-  let InsertCategory = function (event) {
+  const InsertCategory = async (event) => {
     event.preventDefault();
-    let ApiAddress = BaseAddress() + "insert_category.php";
-    let formData = new FormData();
-    formData.append("title", title);
-    formData.append("photo", photo);
-    formData.append("status", isLive);
-    axios({
-      method: "post", url: ApiAddress, responseType: "json", data: formData,
-      config: { header: { "content-type": "enctype/form-data" } },
-    })
-      .then((response) => {
-        if (response.status === 200) {
-          let data = response.data;
-          if (data[0]["error"] !== "no") showError("Could not insert category");
-          else if (data[1]["success"] === "yes") {
-            showMessage(data[2]["message"]);
-            window.location = "/admin-category";
-          }
-        }
-      })
-      .catch(() => showError("Oops! Something went wrong."));
+    setSubmitting(true);
+    try {
+      const formData = new FormData();
+      formData.append("title", title);
+      formData.append("isLive", isLive);
+      if (photo) formData.append("image", photo);
+
+      const res = await api.post("/categories", formData);
+      showMessage(res.data.message || "Category added!");
+      setTimeout(() => navigate("/admin-category"), 600);
+    } catch (err) {
+      showError(getErrorMessage(err, "Could not insert category."));
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -58,14 +56,14 @@ export default function AdminInsertCategory() {
             <h2 className="adm-card__title"><FiGrid /> Category Details</h2>
           </div>
           <div className="adm-card__body">
-            <form method="post" encType="multipart/form-data" onSubmit={(e) => InsertCategory(e)}>
+            <form encType="multipart/form-data" onSubmit={InsertCategory}>
               <div className="adm-form-group">
-                <label className="adm-form-label"><FiGrid /> Category Title</label>
+                <label className="adm-form-label" htmlFor="cat-title"><FiGrid /> Category Title</label>
                 <input
+                  id="cat-title"
                   type="text"
                   className="adm-form-input"
                   placeholder="e.g. Electronics"
-                  name="title"
                   required
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
@@ -74,14 +72,12 @@ export default function AdminInsertCategory() {
 
               <div className="adm-form-grid">
                 <div className="adm-form-group">
-                  <label className="adm-form-label"><FiImage /> Category Photo</label>
-                  <input
-                    type="file"
-                    className="adm-form-input adm-form-file"
-                    name="photo"
-                    accept="image/*"
+                  <label className="adm-form-label" htmlFor="cat-photo"><FiImage /> Category Photo</label>
+                  <FileUploadField
+                    id="cat-photo"
+                    file={photo}
+                    onChange={setPhoto}
                     required
-                    onChange={(e) => setPhoto(e.target.files[0])}
                   />
                 </div>
 
@@ -92,11 +88,8 @@ export default function AdminInsertCategory() {
                       <input
                         type="radio"
                         name="status"
-                        id="yes"
-                        defaultChecked
-                        required
-                        value="1"
-                        onChange={(e) => setisLive(e.target.value)}
+                        checked={isLive === "true"}
+                        onChange={() => setisLive("true")}
                       />
                       <span>Live (Visible)</span>
                     </label>
@@ -104,10 +97,8 @@ export default function AdminInsertCategory() {
                       <input
                         type="radio"
                         name="status"
-                        id="no"
-                        required
-                        value="0"
-                        onChange={(e) => setisLive(e.target.value)}
+                        checked={isLive === "false"}
+                        onChange={() => setisLive("false")}
                       />
                       <span>Hidden</span>
                     </label>
@@ -116,8 +107,8 @@ export default function AdminInsertCategory() {
               </div>
 
               <div className="adm-form-actions">
-                <button type="submit" className="adm-btn adm-btn--primary">
-                  <FiPlusCircle /> Add Category
+                <button type="submit" disabled={submitting} className="adm-btn adm-btn--primary">
+                  <FiPlusCircle /> {submitting ? "Adding..." : "Add Category"}
                 </button>
               </div>
             </form>

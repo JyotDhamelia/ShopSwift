@@ -1,58 +1,24 @@
 import React, { useEffect, useState } from "react";
 import AdminMenu from "./AdminMenu";
 import Footer from "./Footer";
-import axios from "axios";
-import BaseAddress from "../helpers/BaseAddress";
+import api, { getErrorMessage } from "../services/api";
 import showError from "../helpers/toast-message";
 import { ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 import { Link } from "react-router-dom";
-import { FiUsers, FiCreditCard, FiMail, FiPhone, FiEye } from "react-icons/fi";
+import IsLogedIn from "../helpers/FunctionalCookies";
+import { FiUsers, FiCreditCard, FiMail, FiPhone, FiEye, FiShoppingBag } from "react-icons/fi";
 
 function AdminUsers() {
-  let [users, setUsers] = useState([]);
-  let [userfetched, setUserfetched] = useState("false");
+  IsLogedIn();
 
-  let DisplayUsers = function (item) {
-    return (
-      <tr key={item.id} className="adm-table__row">
-        <td className="adm-table__cell">
-          <span className="adm-badge adm-badge--orange">#{item.id}</span>
-        </td>
-        <td className="adm-table__cell">{item.email}</td>
-        <td className="adm-table__cell">{item.mobile}</td>
-        <td className="adm-table__cell">
-          <Link to={"/admin-view-users/" + item.id} className="adm-btn adm-btn--ghost adm-btn--sm">
-            <FiEye /> View
-          </Link>
-        </td>
-      </tr>
-    );
-  };
+  const [users, setUsers] = useState([]);
 
-  let FetchUsers = function () {
-    if (userfetched === "false") {
-      let Apiaddress = BaseAddress() + "users.php";
-      axios({ method: "get", url: Apiaddress, responseType: "json" })
-        .then((response) => {
-          if (response.status === 200) {
-            let data = response.data;
-            if (data[0]["error"] !== "no") {
-              showError(data[0]["error"]);
-            } else if (data[1]["total"] === 0) {
-              showError("No Data Found");
-            } else {
-              data.splice(0, 2);
-              setUsers(data);
-              setUserfetched("true");
-            }
-          }
-        })
-        .catch(() => showError("Oops! Something went wrong."));
-    }
-  };
-
-  useEffect(() => { FetchUsers(); });
+  useEffect(() => {
+    api.get("/admin/users")
+      .then((res) => setUsers(res.data.data || []))
+      .catch((err) => showError(getErrorMessage(err, "Error loading users.")));
+  }, []);
 
   return (
     <>
@@ -74,20 +40,35 @@ function AdminUsers() {
                 <thead>
                   <tr>
                     <th className="adm-table__head"><FiCreditCard /> User ID</th>
+                    <th className="adm-table__head">Name</th>
                     <th className="adm-table__head"><FiMail /> Email</th>
                     <th className="adm-table__head"><FiPhone /> Mobile</th>
+                    <th className="adm-table__head"><FiShoppingBag /> Orders</th>
                     <th className="adm-table__head"><FiEye /> Actions</th>
                   </tr>
                 </thead>
                 <tbody>
                   {users.length === 0 ? (
                     <tr>
-                      <td colSpan={4} className="adm-table__empty">
-                        No users found.
-                      </td>
+                      <td colSpan={6} className="adm-table__empty">No users found.</td>
                     </tr>
                   ) : (
-                    users.map((item) => DisplayUsers(item))
+                    users.map((item) => (
+                      <tr key={item.id} className="adm-table__row">
+                        <td className="adm-table__cell">
+                          <span className="adm-badge adm-badge--orange">#{item.id}</span>
+                        </td>
+                        <td className="adm-table__cell" style={{ fontWeight: 600 }}>{item.name}</td>
+                        <td className="adm-table__cell">{item.email}</td>
+                        <td className="adm-table__cell">{item.mobile || "—"}</td>
+                        <td className="adm-table__cell">{item._count?.orders ?? 0}</td>
+                        <td className="adm-table__cell">
+                          <Link to={`/admin-view-users/${item.id}`} className="adm-btn adm-btn--ghost adm-btn--sm">
+                            <FiEye /> View
+                          </Link>
+                        </td>
+                      </tr>
+                    ))
                   )}
                 </tbody>
               </table>

@@ -1,49 +1,40 @@
-import React from "react";
-import axios from "axios";
-import { useCookies } from "react-cookie";
-import { useState } from "react";
-import BaseAddress from "../helpers/BaseAddress";
+import React, { useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import api, { getErrorMessage } from "../services/api";
 import showError, { showMessage } from "../helpers/toast-message";
 import { ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
-import { Link } from "react-router-dom";
 import AdminMenu from "./AdminMenu";
 import Footer from "./Footer";
 import { FiLock, FiSave, FiArrowLeft } from "react-icons/fi";
 
 function AdminForgotPassword() {
-  let [currentPassword, setCurrentPassword] = useState("");
-  let [newPassword, setNewPassword] = useState("");
-  let [confirmPassword, setConfirmPassword] = useState("");
-  let [cookies] = useCookies("user");
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const navigate = useNavigate();
 
-  let ChangePassword = function (event) {
+  const ChangePassword = async (event) => {
     event.preventDefault();
-
     if (newPassword !== confirmPassword) {
       showError("New Password & Confirm Password do not match.");
       return;
     }
 
-    let apiAddress = BaseAddress() + "change_password.php";
-    let formData = new FormData();
-    formData.append("id", cookies["userid"]);
-    formData.append("password", currentPassword);
-    formData.append("newpassword", newPassword);
-
-    axios({ url: apiAddress, method: "post", responseType: "json", data: formData })
-      .then((response) => {
-        if (response.status === 200) {
-          let data = response.data;
-          if (data[0]["error"] !== "no") {
-            showError("Error while changing password");
-          } else if (data[1]["success"] === "yes") {
-            showMessage(data[2]["message"]);
-            window.location = "/admin-home";
-          }
-        }
-      })
-      .catch(() => showError("Oops! Something went wrong."));
+    setSubmitting(true);
+    try {
+      const res = await api.patch("/auth/change-password", {
+        currentPassword,
+        newPassword,
+      });
+      showMessage(res.data.message || "Password updated.");
+      setTimeout(() => navigate("/admin-home"), 800);
+    } catch (err) {
+      showError(getErrorMessage(err, "Error while changing password."));
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -64,13 +55,12 @@ function AdminForgotPassword() {
             <h2 className="adm-card__title"><FiLock /> Security Settings</h2>
           </div>
           <div className="adm-card__body">
-            <form method="post" encType="multipart/form-data" onSubmit={(e) => ChangePassword(e)}>
+            <form onSubmit={ChangePassword}>
               <div className="adm-form-group">
-                <label className="adm-form-label">Current Password</label>
+                <label className="adm-form-label" htmlFor="currentpassword">Current Password</label>
                 <input
                   type="password"
                   className="adm-form-input"
-                  name="currentpassword"
                   id="currentpassword"
                   required
                   value={currentPassword}
@@ -78,11 +68,10 @@ function AdminForgotPassword() {
                 />
               </div>
               <div className="adm-form-group">
-                <label className="adm-form-label">New Password</label>
+                <label className="adm-form-label" htmlFor="newpassword">New Password</label>
                 <input
                   type="password"
                   className="adm-form-input"
-                  name="newpassword"
                   id="newpassword"
                   required
                   value={newPassword}
@@ -90,11 +79,10 @@ function AdminForgotPassword() {
                 />
               </div>
               <div className="adm-form-group">
-                <label className="adm-form-label">Confirm New Password</label>
+                <label className="adm-form-label" htmlFor="confirmPassword">Confirm New Password</label>
                 <input
                   type="password"
                   className="adm-form-input"
-                  name="confirmPassword"
                   id="confirmPassword"
                   required
                   value={confirmPassword}
@@ -106,8 +94,8 @@ function AdminForgotPassword() {
                 <Link to="/admin-home" className="adm-btn adm-btn--ghost">
                   <FiArrowLeft /> Cancel
                 </Link>
-                <button type="submit" className="adm-btn adm-btn--primary">
-                  <FiSave /> Save Password
+                <button type="submit" disabled={submitting} className="adm-btn adm-btn--primary">
+                  <FiSave /> {submitting ? "Saving..." : "Save Password"}
                 </button>
               </div>
             </form>

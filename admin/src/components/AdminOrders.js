@@ -1,96 +1,75 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useCallback } from "react";
 import AdminMenu from "./AdminMenu";
 import Footer from "./Footer";
-import BaseAddress from "../helpers/BaseAddress";
-import axios from "axios";
-import showError from "../helpers/toast-message";
+import api, { getErrorMessage } from "../services/api";
+import showError, { showMessage } from "../helpers/toast-message";
 import { ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 import { Link } from "react-router-dom";
 import IsLogedIn from "../helpers/FunctionalCookies";
 import { FiShoppingBag, FiCreditCard, FiUser, FiCalendar, FiDollarSign, FiCheckCircle, FiEye } from "react-icons/fi";
+import CustomSelect from "./CustomSelect";
 
 function AdminOrders() {
   IsLogedIn();
 
-  let [orders, setOrders] = useState([]);
-  let [orderfetched, setOrderfetched] = useState("false");
+  const [orders, setOrders] = useState([]);
+  const [statusFilter, setStatusFilter] = useState("");
 
-  const statusColor = (status) => {
-    if (!status) return "adm-badge--gray";
-    const s = status.toLowerCase();
-    if (s.includes("deliver")) return "adm-badge--green";
-    if (s.includes("cancel")) return "adm-badge--red";
-    if (s.includes("ship")) return "adm-badge--blue";
-    return "adm-badge--orange";
-  };
+  const fetchOrders = useCallback(async () => {
+    try {
+      const res = await api.get("/orders", {
+        params: statusFilter ? { status: statusFilter } : undefined,
+      });
+      setOrders(res.data.data || []);
+    } catch (err) {
+      showError(getErrorMessage(err, "Error fetching orders."));
+    }
+  }, [statusFilter]);
 
-  let DisplayOrders = function (item) {
-    return (
-      <tr key={item.id} className="adm-table__row">
-        <td className="adm-table__cell">
-          <span className="adm-badge adm-badge--orange">#{item.id}</span>
-        </td>
-        <td className="adm-table__cell">
-          <div className="adm-table__stack">
-            <strong>{item.fullname}</strong>
-            <small>{item.address1}{item.address2 ? ", " + item.address2 : ""}</small>
-            <small>{item.city} - {item.pincode}</small>
-          </div>
-        </td>
-        <td className="adm-table__cell">{item.billdate}</td>
-        <td className="adm-table__cell">
-          <strong>₹{item.amount}</strong>
-        </td>
-        <td className="adm-table__cell">
-          <span className={`adm-badge ${statusColor(item.orderstatus)}`}>
-            {item.orderstatus}
-          </span>
-        </td>
-        <td className="adm-table__cell">
-          <Link to={"/admin-view-orders/" + item.id} className="adm-btn adm-btn--ghost adm-btn--sm">
-            <FiEye /> View
-          </Link>
-        </td>
-      </tr>
-    );
-  };
+  useEffect(() => {
+    fetchOrders();
+  }, [fetchOrders]);
 
-  let FetchOrders = function () {
-    if (orderfetched === "false") {
-      let Apiaddress = BaseAddress() + "orders.php";
-      axios({ method: "get", url: Apiaddress, responseType: "json" })
-        .then((response) => {
-          if (response.status === 200) {
-            let data = response.data;
-            if (data[0]["error"] !== "no") {
-              showError("Error while fetching orders");
-            } else if (data[1]["total"] === 0) {
-              showError("No Data Found");
-            } else {
-              data.splice(0, 2);
-              setOrders(data);
-              setOrderfetched("true");
-            }
-          }
-        })
-        .catch(() => showError("Oops! Something went wrong."));
+  const handleStatusChange = async (orderId, nextStatus) => {
+    try {
+      const res = await api.patch(`/orders/${orderId}/status`, { status: nextStatus });
+      const updated = res.data.data;
+      setOrders((prev) => prev.map((o) => (o.id === orderId ? updated : o)));
+      showMessage(`Order #${orderId} marked ${nextStatus}`);
+    } catch (err) {
+      showError(getErrorMessage(err, "Failed to update order status."));
     }
   };
-
-  useEffect(() => { FetchOrders(); });
 
   return (
     <>
       <AdminMenu />
       <ToastContainer />
       <div className="adm-page">
-        <div className="adm-page-hero">
-          <div className="adm-page-hero__icon"><FiShoppingBag /></div>
-          <div>
-            <h1 className="adm-page-hero__title">Manage Orders</h1>
-            <p className="adm-page-hero__sub">{orders.length} total orders</p>
+        <div className="adm-page-hero" style={{ justifyContent: "space-between", flexWrap: "wrap" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: "18px" }}>
+            <div className="adm-page-hero__icon"><FiShoppingBag /></div>
+            <div>
+              <h1 className="adm-page-hero__title">Manage Orders</h1>
+              <p className="adm-page-hero__sub">{orders.length} orders</p>
+            </div>
           </div>
+
+          <CustomSelect
+            style={{ width: "180px" }}
+            value={statusFilter}
+            onChange={setStatusFilter}
+            ariaLabel="Filter orders by status"
+            options={[
+              { value: "", label: "All Statuses" },
+              { value: "pending", label: "Pending" },
+              { value: "confirmed", label: "Confirmed" },
+              { value: "shipped", label: "Shipped" },
+              { value: "delivered", label: "Delivered" },
+              { value: "cancelled", label: "Cancelled" },
+            ]}
+          />
         </div>
 
         <div className="adm-card">
@@ -110,12 +89,49 @@ function AdminOrders() {
                 <tbody>
                   {orders.length === 0 ? (
                     <tr>
-                      <td colSpan={6} className="adm-table__empty">
-                        No orders found.
-                      </td>
+                      <td colSpan={6} className="adm-table__empty">No orders found.</td>
                     </tr>
                   ) : (
-                    orders.map((item) => DisplayOrders(item))
+                    orders.map((item) => (
+                      <tr key={item.id} className="adm-table__row">
+                        <td className="adm-table__cell">
+                          <span className="adm-badge adm-badge--orange">#{item.id}</span>
+                        </td>
+                        <td className="adm-table__cell">
+                          <div className="adm-table__stack">
+                            <strong>{item.fullName}</strong>
+                            <small>{item.address1}{item.address2 ? ", " + item.address2 : ""}</small>
+                            <small>{item.city} - {item.pincode}</small>
+                          </div>
+                        </td>
+                        <td className="adm-table__cell">
+                          {new Date(item.createdAt).toLocaleDateString()}
+                        </td>
+                        <td className="adm-table__cell">
+                          <strong>₹{item.totalAmount}</strong>
+                        </td>
+                        <td className="adm-table__cell">
+                          <CustomSelect
+                            style={{ width: "145px" }}
+                            value={item.status}
+                            onChange={(val) => handleStatusChange(item.id, val)}
+                            ariaLabel={`Status for order ${item.id}`}
+                            options={[
+                              { value: "pending", label: "Pending" },
+                              { value: "confirmed", label: "Confirmed" },
+                              { value: "shipped", label: "Shipped" },
+                              { value: "delivered", label: "Delivered" },
+                              { value: "cancelled", label: "Cancelled" },
+                            ]}
+                          />
+                        </td>
+                        <td className="adm-table__cell">
+                          <Link to={`/admin-view-orders/${item.id}`} className="adm-btn adm-btn--ghost adm-btn--sm">
+                            <FiEye /> View
+                          </Link>
+                        </td>
+                      </tr>
+                    ))
                   )}
                 </tbody>
               </table>

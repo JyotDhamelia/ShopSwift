@@ -1,73 +1,55 @@
-import { React, useEffect, useState } from "react";
+import React, { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import AdminMenu from "./AdminMenu";
 import Footer from "./Footer";
-import BaseAddress from "../helpers/BaseAddress";
-import axios from "axios";
+import api, { getErrorMessage } from "../services/api";
 import IsLogedIn from "../helpers/FunctionalCookies";
 import showError, { showMessage } from "../helpers/toast-message";
 import { ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 import { FiPlusCircle, FiPackage, FiTag, FiLayers, FiDollarSign, FiImage, FiAlignLeft } from "react-icons/fi";
+import CustomSelect from "./CustomSelect";
+import FileUploadField from "./FileUploadField";
 
 export default function AdminInsertProducts() {
   IsLogedIn();
 
-  let [title, setTitle] = useState("");
-  let [categoryid, setCategoryid] = useState("");
-  let [stock, setStock] = useState("");
-  let [price, setPrice] = useState("");
-  let [detail, setDetail] = useState("");
-  let [photo, setPhoto] = useState("");
-  let [category, setCategory] = useState([]);
+  const [title, setTitle] = useState("");
+  const [categoryId, setCategoryId] = useState("");
+  const [stock, setStock] = useState("");
+  const [price, setPrice] = useState("");
+  const [description, setDescription] = useState("");
+  const [photo, setPhoto] = useState(null);
+  const [categories, setCategories] = useState([]);
+  const [submitting, setSubmitting] = useState(false);
+  const navigate = useNavigate();
 
-  let FetchCategory = function () {
-    if (category.length === 0) {
-      let ApiAddress = BaseAddress() + "category.php";
-      axios({ method: "get", url: ApiAddress, responseType: "json" })
-        .then((response) => {
-          if (response.status === 200) {
-            let data = response.data;
-            if (data[0]["error"] !== "no") {
-              showError("Error fetching categories");
-            } else if (data[1]["total"] === 0) {
-              showError("No categories found");
-            } else {
-              data.splice(0, 2);
-              setCategory(data);
-            }
-          }
-        })
-        .catch(() => showError("Oops! Something went wrong."));
-    }
-  };
+  useEffect(() => {
+    api.get("/categories")
+      .then((res) => setCategories(res.data.data || []))
+      .catch((err) => showError(getErrorMessage(err, "Error fetching categories.")));
+  }, []);
 
-  useEffect(() => { FetchCategory(); });
-
-  let InsertProducts = function (e) {
+  const InsertProducts = async (e) => {
     e.preventDefault();
-    var ApiAddress = BaseAddress() + "insert_product.php";
-    var formData = new FormData();
-    formData.append("categoryid", categoryid);
-    formData.append("name", title);
-    formData.append("price", price);
-    formData.append("stock", stock);
-    formData.append("photo", photo);
-    formData.append("detail", detail);
-    axios({
-      method: "post", url: ApiAddress, responseType: "json", data: formData,
-      config: { header: { "content-type": "enctype/form-data" } },
-    })
-      .then((response) => {
-        if (response.status === 200) {
-          let data = response.data;
-          if (data[0]["error"] !== "no") showError("Could not insert product");
-          else if (data[1]["success"] === "yes") {
-            showMessage(data[2]["message"]);
-            window.location = "/admin-products";
-          }
-        }
-      })
-      .catch(() => showError("Oops! Something went wrong."));
+    setSubmitting(true);
+    try {
+      const formData = new FormData();
+      formData.append("categoryId", categoryId);
+      formData.append("title", title);
+      formData.append("price", price);
+      formData.append("stock", stock);
+      formData.append("description", description);
+      if (photo) formData.append("image", photo);
+
+      const res = await api.post("/products", formData);
+      showMessage(res.data.message || "Product added!");
+      setTimeout(() => navigate("/admin-products"), 600);
+    } catch (err) {
+      showError(getErrorMessage(err, "Could not insert product."));
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -88,15 +70,15 @@ export default function AdminInsertProducts() {
             <h2 className="adm-card__title"><FiPackage /> Product Information</h2>
           </div>
           <div className="adm-card__body">
-            <form method="post" encType="multipart/form-data" onSubmit={(e) => InsertProducts(e)}>
+            <form encType="multipart/form-data" onSubmit={InsertProducts}>
               <div className="adm-form-grid">
                 <div className="adm-form-group">
-                  <label className="adm-form-label"><FiPackage /> Product Title</label>
+                  <label className="adm-form-label" htmlFor="p-title"><FiPackage /> Product Title</label>
                   <input
+                    id="p-title"
                     type="text"
                     className="adm-form-input"
                     placeholder="e.g. Premium Wireless Headphones"
-                    name="title"
                     required
                     value={title}
                     onChange={(e) => setTitle(e.target.value)}
@@ -104,12 +86,12 @@ export default function AdminInsertProducts() {
                 </div>
 
                 <div className="adm-form-group">
-                  <label className="adm-form-label"><FiLayers /> Stock Quantity</label>
+                  <label className="adm-form-label" htmlFor="p-stock"><FiLayers /> Stock Quantity</label>
                   <input
+                    id="p-stock"
                     type="number"
                     className="adm-form-input"
                     placeholder="e.g. 100"
-                    name="stock"
                     required
                     value={stock}
                     onChange={(e) => setStock(e.target.value)}
@@ -118,27 +100,22 @@ export default function AdminInsertProducts() {
 
                 <div className="adm-form-group">
                   <label className="adm-form-label"><FiTag /> Category</label>
-                  <select
-                    className="adm-form-select"
-                    name="category"
-                    required
-                    value={categoryid}
-                    onChange={(e) => setCategoryid(e.target.value)}
-                  >
-                    <option value="">Select a category…</option>
-                    {category.map((cat) => (
-                      <option key={cat.id} value={cat.id}>{cat.title}</option>
-                    ))}
-                  </select>
+                  <CustomSelect
+                    value={categoryId}
+                    onChange={setCategoryId}
+                    placeholder="Select a category…"
+                    ariaLabel="Category"
+                    options={categories.map((cat) => ({ value: String(cat.id), label: cat.title }))}
+                  />
                 </div>
 
                 <div className="adm-form-group">
-                  <label className="adm-form-label"><FiDollarSign /> Price (₹)</label>
+                  <label className="adm-form-label" htmlFor="p-price"><FiDollarSign /> Price (₹)</label>
                   <input
+                    id="p-price"
                     type="number"
                     className="adm-form-input"
                     placeholder="e.g. 1999"
-                    name="price"
                     required
                     value={price}
                     onChange={(e) => setPrice(e.target.value)}
@@ -146,34 +123,32 @@ export default function AdminInsertProducts() {
                 </div>
 
                 <div className="adm-form-group adm-form-group--full">
-                  <label className="adm-form-label"><FiImage /> Product Photo</label>
-                  <input
-                    type="file"
-                    className="adm-form-input adm-form-file"
-                    name="photo"
-                    accept="image/*"
+                  <label className="adm-form-label" htmlFor="p-photo"><FiImage /> Product Photo</label>
+                  <FileUploadField
+                    id="p-photo"
+                    file={photo}
+                    onChange={setPhoto}
                     required
-                    onChange={(e) => setPhoto(e.target.files[0])}
                   />
                 </div>
 
                 <div className="adm-form-group adm-form-group--full">
-                  <label className="adm-form-label"><FiAlignLeft /> Product Description</label>
+                  <label className="adm-form-label" htmlFor="p-desc"><FiAlignLeft /> Product Description</label>
                   <textarea
+                    id="p-desc"
                     className="adm-form-textarea"
-                    name="detail"
                     placeholder="Enter a detailed product description…"
                     rows={5}
                     required
-                    value={detail}
-                    onChange={(e) => setDetail(e.target.value)}
+                    value={description}
+                    onChange={(e) => setDescription(e.target.value)}
                   />
                 </div>
               </div>
 
               <div className="adm-form-actions">
-                <button type="submit" className="adm-btn adm-btn--primary">
-                  <FiPlusCircle /> Add Product
+                <button type="submit" disabled={submitting} className="adm-btn adm-btn--primary">
+                  <FiPlusCircle /> {submitting ? "Adding..." : "Add Product"}
                 </button>
               </div>
             </form>

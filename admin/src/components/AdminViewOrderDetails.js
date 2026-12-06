@@ -1,27 +1,26 @@
 import React, { useEffect, useState } from "react";
+import { useParams, Link } from "react-router-dom";
 import AdminMenu from "./AdminMenu";
 import Footer from "./Footer";
-import BaseAddress from "../helpers/BaseAddress";
-import axios from "axios";
-import showError from "../helpers/toast-message";
+import api, { getErrorMessage } from "../services/api";
+import showError, { showMessage } from "../helpers/toast-message";
 import { ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 import IsLogedIn from "../helpers/FunctionalCookies";
-import { Link } from "react-router-dom";
 import { FiShoppingBag, FiUser, FiMapPin, FiCalendar, FiDollarSign, FiCheckCircle, FiArrowLeft, FiPackage } from "react-icons/fi";
+import CustomSelect from "./CustomSelect";
 
 function AdminViewOrderDetails() {
   IsLogedIn();
 
-  let [id, setId] = useState("");
-  let [fullname, setFullname] = useState("");
-  let [address1, setAddress1] = useState("");
-  let [address2, setAddress2] = useState("");
-  let [city, setCity] = useState("");
-  let [pincode, setPincode] = useState("");
-  let [billdate, setBilldate] = useState("");
-  let [orderstatus, setOrderstatus] = useState("");
-  let [ammount, setAmmount] = useState("");
+  const { orderid } = useParams();
+  const [order, setOrder] = useState(null);
+
+  useEffect(() => {
+    api.get(`/orders/${orderid}`)
+      .then((res) => setOrder(res.data.data))
+      .catch((err) => showError(getErrorMessage(err, "Error fetching order.")));
+  }, [orderid]);
 
   const statusColor = (status) => {
     if (!status) return "adm-badge--gray";
@@ -32,34 +31,15 @@ function AdminViewOrderDetails() {
     return "adm-badge--orange";
   };
 
-  let FetchOrders = function () {
-    let url = window.location.href;
-    let oid = url.substring(url.lastIndexOf("/") + 1);
-    let apiAddress = BaseAddress() + "orders.php?id=" + oid;
-    axios({ url: apiAddress, method: "get", responseType: "json" })
-      .then((response) => {
-        if (response.status === 200) {
-          let data = response.data;
-          if (data[0]["error"] !== "no") { showError("Error fetching order"); return; }
-          if (data[1]["total"] === 0) { showError("No order found"); return; }
-          const found = response.data.find((obj) => obj.id === oid);
-          if (found) {
-            setId(found.id);
-            setFullname(found.fullname);
-            setAddress1(found.address1);
-            setAddress2(found.address2);
-            setCity(found.city);
-            setPincode(found.pincode);
-            setBilldate(found.billdate);
-            setOrderstatus(found.orderstatus);
-            setAmmount(found.amount);
-          }
-        }
-      })
-      .catch(() => showError("Oops! Something went wrong."));
+  const handleStatusChange = async (nextStatus) => {
+    try {
+      const res = await api.patch(`/orders/${orderid}/status`, { status: nextStatus });
+      setOrder(res.data.data);
+      showMessage(`Status updated to ${nextStatus}`);
+    } catch (err) {
+      showError(getErrorMessage(err));
+    }
   };
-
-  useEffect(() => { FetchOrders(); }, []);
 
   return (
     <>
@@ -70,60 +50,115 @@ function AdminViewOrderDetails() {
           <div className="adm-page-hero__icon"><FiShoppingBag /></div>
           <div>
             <h1 className="adm-page-hero__title">Order Details</h1>
-            <p className="adm-page-hero__sub">Full information for order #{id}</p>
+            <p className="adm-page-hero__sub">Full information for order #{orderid}</p>
           </div>
         </div>
 
-        <div className="adm-detail-grid">
-          {/* Customer Info */}
-          <div className="adm-card">
-            <div className="adm-card__head">
-              <h2 className="adm-card__title"><FiUser /> Customer Information</h2>
-            </div>
-            <div className="adm-card__body">
-              <div className="adm-detail-row">
-                <span className="adm-detail-label">Full Name</span>
-                <span className="adm-detail-value">{fullname}</span>
+        {order && (
+          <>
+            <div className="adm-detail-grid">
+              <div className="adm-card">
+                <div className="adm-card__head">
+                  <h2 className="adm-card__title"><FiUser /> Customer & Shipping</h2>
+                </div>
+                <div className="adm-card__body">
+                  <div className="adm-detail-row">
+                    <span className="adm-detail-label">Recipient</span>
+                    <span className="adm-detail-value">{order.fullName}</span>
+                  </div>
+                  <div className="adm-detail-row">
+                    <span className="adm-detail-label">Account Email</span>
+                    <span className="adm-detail-value">{order.user?.email || "—"}</span>
+                  </div>
+                  <div className="adm-detail-row">
+                    <span className="adm-detail-label"><FiMapPin /> Address</span>
+                    <span className="adm-detail-value">
+                      {order.address1}{order.address2 ? ", " + order.address2 : ""}<br />
+                      {order.city} - {order.pincode}
+                    </span>
+                  </div>
+                </div>
               </div>
-              <div className="adm-detail-row">
-                <span className="adm-detail-label"><FiMapPin /> Address</span>
-                <span className="adm-detail-value">
-                  {address1}{address2 ? ", " + address2 : ""}<br />
-                  {city} - {pincode}
-                </span>
-              </div>
-            </div>
-          </div>
 
-          {/* Order Info */}
-          <div className="adm-card">
-            <div className="adm-card__head">
-              <h2 className="adm-card__title"><FiPackage /> Order Summary</h2>
+              <div className="adm-card">
+                <div className="adm-card__head">
+                  <h2 className="adm-card__title"><FiPackage /> Order Summary</h2>
+                </div>
+                <div className="adm-card__body">
+                  <div className="adm-detail-row">
+                    <span className="adm-detail-label">Order ID</span>
+                    <span className="adm-detail-value">
+                      <span className="adm-badge adm-badge--orange">#{order.id}</span>
+                    </span>
+                  </div>
+                  <div className="adm-detail-row">
+                    <span className="adm-detail-label"><FiCalendar /> Order Date</span>
+                    <span className="adm-detail-value">{new Date(order.createdAt).toLocaleString()}</span>
+                  </div>
+                  <div className="adm-detail-row">
+                    <span className="adm-detail-label"><FiCheckCircle /> Status</span>
+                    <span className="adm-detail-value" style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                      <span className={`adm-badge ${statusColor(order.status)}`} style={{ textTransform: "capitalize" }}>
+                        {order.status}
+                      </span>
+                      <CustomSelect
+                        style={{ width: "145px" }}
+                        value={order.status}
+                        onChange={handleStatusChange}
+                        ariaLabel="Order status"
+                        options={[
+                          { value: "pending", label: "Pending" },
+                          { value: "confirmed", label: "Confirmed" },
+                          { value: "shipped", label: "Shipped" },
+                          { value: "delivered", label: "Delivered" },
+                          { value: "cancelled", label: "Cancelled" },
+                        ]}
+                      />
+                    </span>
+                  </div>
+                  <div className="adm-detail-row">
+                    <span className="adm-detail-label"><FiDollarSign /> Total Amount</span>
+                    <span className="adm-detail-value adm-detail-value--price">₹{order.totalAmount}</span>
+                  </div>
+                </div>
+              </div>
             </div>
-            <div className="adm-card__body">
-              <div className="adm-detail-row">
-                <span className="adm-detail-label">Order ID</span>
-                <span className="adm-detail-value">
-                  <span className="adm-badge adm-badge--orange">#{id}</span>
-                </span>
+
+            {order.items && order.items.length > 0 && (
+              <div className="adm-card" style={{ marginTop: "24px" }}>
+                <div className="adm-card__head">
+                  <h2 className="adm-card__title"><FiPackage /> Ordered Items ({order.items.length})</h2>
+                </div>
+                <div className="adm-card__body" style={{ padding: 0 }}>
+                  <div className="adm-table-wrap">
+                    <table className="adm-table">
+                      <thead>
+                        <tr>
+                          <th className="adm-table__head">Product</th>
+                          <th className="adm-table__head">Unit Price</th>
+                          <th className="adm-table__head">Quantity</th>
+                          <th className="adm-table__head">Subtotal</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {order.items.map((item) => (
+                          <tr key={item.id} className="adm-table__row">
+                            <td className="adm-table__cell" style={{ fontWeight: 600 }}>{item.titleSnapshot}</td>
+                            <td className="adm-table__cell">₹{item.priceSnapshot}</td>
+                            <td className="adm-table__cell">{item.quantity}</td>
+                            <td className="adm-table__cell" style={{ fontWeight: 700, color: "var(--clr-orange-500)" }}>
+                              ₹{item.priceSnapshot * item.quantity}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
               </div>
-              <div className="adm-detail-row">
-                <span className="adm-detail-label"><FiCalendar /> Order Date</span>
-                <span className="adm-detail-value">{billdate}</span>
-              </div>
-              <div className="adm-detail-row">
-                <span className="adm-detail-label"><FiCheckCircle /> Status</span>
-                <span className="adm-detail-value">
-                  <span className={`adm-badge ${statusColor(orderstatus)}`}>{orderstatus}</span>
-                </span>
-              </div>
-              <div className="adm-detail-row">
-                <span className="adm-detail-label"><FiDollarSign /> Total Amount</span>
-                <span className="adm-detail-value adm-detail-value--price">₹{ammount}</span>
-              </div>
-            </div>
-          </div>
-        </div>
+            )}
+          </>
+        )}
 
         <div className="adm-form-actions" style={{ marginTop: "1.5rem" }}>
           <Link to="/admin-orders" className="adm-btn adm-btn--ghost">

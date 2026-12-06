@@ -23,16 +23,12 @@ function MyRouter() {
     return (
         <BrowserRouter>
             <ToastContainer 
-                position="top-right"
-                autoClose={3000}
-                hideProgressBar={false}
-                newestOnTop={false}
+                position="bottom-right"
+                autoClose={2600}
+                hideProgressBar={true}
+                newestOnTop={true}
                 closeOnClick
-                rtl={false}
-                pauseOnFocusLoss
-                draggable
                 pauseOnHover
-                theme="colored"
             />
             <Routes>
                 <Route index element={<Category />} />

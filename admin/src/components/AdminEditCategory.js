@@ -1,73 +1,58 @@
 import React, { useState, useEffect } from "react";
+import { useParams, useNavigate } from "react-router-dom";
 import Footer from "./Footer";
 import AdminMenu from "./AdminMenu";
-import { withCookies } from "react-cookie";
-import axios from "axios";
-import BaseAddress from "../helpers/BaseAddress";
+import api, { getErrorMessage } from "../services/api";
 import showError, { showMessage } from "../helpers/toast-message";
 import { ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 import IsLogedIn from "../helpers/FunctionalCookies";
 import { FiEdit, FiGrid, FiImage, FiToggleLeft, FiSave } from "react-icons/fi";
+import ImageWithFallback from "./ImageWithFallback";
+import FileUploadField from "./FileUploadField";
 
 function AdminEditCategory() {
   IsLogedIn();
 
-  let [title, setTitle] = useState("");
-  let [photo, setPhoto] = useState("");
-  let [oldPhoto, setOldPhoto] = useState("");
-  let [islive, setIsLive] = useState("1");
-  let [id, setId] = useState("");
-  let [IsDataFetched, setIsDataFetched] = useState(false);
+  const { categoryid } = useParams();
+  const navigate = useNavigate();
+  const [title, setTitle] = useState("");
+  const [photo, setPhoto] = useState(null);
+  const [oldPhoto, setOldPhoto] = useState("");
+  const [isLive, setIsLive] = useState("true");
+  const [submitting, setSubmitting] = useState(false);
 
-  let FetchData = function () {
-    if (!IsDataFetched) {
-      let url = window.location.href;
-      let cid = url.substring(url.lastIndexOf("/") + 1);
-      setId(cid);
-      let apiAddress = BaseAddress() + "category.php?id=" + cid;
-      axios({ url: apiAddress, method: "get", responseType: "json" })
-        .then((response) => {
-          if (response.status === 200) {
-            let data = response.data;
-            if (data[0]["error"] !== "no") { showError(data[0]["error"]); return; }
-            if (data[1]["total"] === 0) { showError("No category found"); return; }
-            setTitle(data[2]["title"]);
-            setOldPhoto(data[2]["photo"]);
-            setIsLive(data[2]["status"]);
-            setIsDataFetched(true);
-          }
-        })
-        .catch(() => showError("Oops! Something went wrong."));
-    }
-  };
-
-  let UpdateCategory = function (event) {
-    event.preventDefault();
-    let apiAddress = BaseAddress() + "update_category.php";
-    let formData = new FormData();
-    formData.append("title", title);
-    formData.append("photo", photo);
-    formData.append("status", islive);
-    formData.append("id", id);
-    axios({
-      method: "post", url: apiAddress, responseType: "json", data: formData,
-      config: { header: { "content-type": "enctype/form-data" } },
-    })
-      .then((response) => {
-        if (response.status === 200) {
-          let data = response.data;
-          if (data[0]["error"] !== "no") { showError(data[0]["error"]); return; }
-          if (data[1]["success"] === "yes") {
-            showMessage(data[2]["message"]);
-            window.location = "/admin-category";
-          }
+  useEffect(() => {
+    api.get(`/categories/${categoryid}`)
+      .then((res) => {
+        const cat = res.data.data;
+        if (cat) {
+          setTitle(cat.title || "");
+          setOldPhoto(cat.imageUrl || "");
+          setIsLive(cat.isLive ? "true" : "false");
         }
       })
-      .catch(() => showError("Oops! Something went wrong."));
-  };
+      .catch((err) => showError(getErrorMessage(err, "Failed to load category.")));
+  }, [categoryid]);
 
-  useEffect(() => { FetchData(); });
+  const UpdateCategory = async (event) => {
+    event.preventDefault();
+    setSubmitting(true);
+    try {
+      const formData = new FormData();
+      formData.append("title", title);
+      formData.append("isLive", isLive);
+      if (photo) formData.append("image", photo);
+
+      const res = await api.patch(`/categories/${categoryid}`, formData);
+      showMessage(res.data.message || "Category updated!");
+      setTimeout(() => navigate("/admin-category"), 600);
+    } catch (err) {
+      showError(getErrorMessage(err, "Could not update category."));
+    } finally {
+      setSubmitting(false);
+    }
+  };
 
   return (
     <>
@@ -87,13 +72,13 @@ function AdminEditCategory() {
             <h2 className="adm-card__title"><FiGrid /> Category Details</h2>
           </div>
           <div className="adm-card__body">
-            <form method="post" encType="multipart/form-data" onSubmit={(e) => UpdateCategory(e)}>
+            <form encType="multipart/form-data" onSubmit={UpdateCategory}>
               <div className="adm-form-group">
-                <label className="adm-form-label"><FiGrid /> Category Title</label>
+                <label className="adm-form-label" htmlFor="edit-cat-title"><FiGrid /> Category Title</label>
                 <input
+                  id="edit-cat-title"
                   type="text"
                   className="adm-form-input"
-                  name="title"
                   required
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
@@ -102,21 +87,19 @@ function AdminEditCategory() {
 
               <div className="adm-form-grid">
                 <div className="adm-form-group">
-                  <label className="adm-form-label"><FiImage /> Replace Photo</label>
-                  <input
-                    type="file"
-                    className="adm-form-input adm-form-file"
-                    name="photo"
-                    accept="image/*"
-                    onChange={(e) => setPhoto(e.target.files[0])}
+                  <label className="adm-form-label" htmlFor="edit-cat-photo"><FiImage /> Replace Photo</label>
+                  <FileUploadField
+                    id="edit-cat-photo"
+                    file={photo}
+                    onChange={setPhoto}
                   />
                   {oldPhoto && (
                     <div className="adm-form-preview">
                       <p className="adm-form-label">Current Photo</p>
-                      <img
-                        src={"https://theeasylearnacademy.com/shop/images/category/" + oldPhoto}
+                      <ImageWithFallback
+                        src={oldPhoto}
                         alt="current category"
-                        className="adm-form-preview__img"
+                        style={{ width: 120, height: 120 }}
                       />
                     </div>
                   )}
@@ -129,11 +112,8 @@ function AdminEditCategory() {
                       <input
                         type="radio"
                         name="status"
-                        id="yes"
-                        required
-                        value="1"
-                        checked={islive === "1"}
-                        onChange={(e) => setIsLive("1")}
+                        checked={isLive === "true"}
+                        onChange={() => setIsLive("true")}
                       />
                       <span>Live (Visible)</span>
                     </label>
@@ -141,11 +121,8 @@ function AdminEditCategory() {
                       <input
                         type="radio"
                         name="status"
-                        id="no"
-                        required
-                        value="0"
-                        checked={islive === "0"}
-                        onChange={(e) => setIsLive("0")}
+                        checked={isLive === "false"}
+                        onChange={() => setIsLive("false")}
                       />
                       <span>Hidden</span>
                     </label>
@@ -154,8 +131,8 @@ function AdminEditCategory() {
               </div>
 
               <div className="adm-form-actions">
-                <button type="submit" className="adm-btn adm-btn--primary">
-                  <FiSave /> Save Changes
+                <button type="submit" disabled={submitting} className="adm-btn adm-btn--primary">
+                  <FiSave /> {submitting ? "Saving..." : "Save Changes"}
                 </button>
               </div>
             </form>
@@ -167,4 +144,4 @@ function AdminEditCategory() {
   );
 }
 
-export default withCookies(AdminEditCategory);
+export default AdminEditCategory;

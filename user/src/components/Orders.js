@@ -1,37 +1,33 @@
-import React, { useState, useEffect } from "react";
 import Menu from "./Menu";
 import Footer from "./Footer";
-import {
-  FiPackage, FiCalendar, FiCheckCircle, FiShoppingBag
-} from "react-icons/fi";
-import { useCookies } from "react-cookie";
-import { useNavigate } from "react-router-dom";
+import { useState, useEffect } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import api, { getErrorMessage } from "../services/api";
+import { isAuthenticated } from "../helpers/authStorage";
+import { toast } from "../helpers/toastHelper";
+import { FiPackage, FiShoppingBag, FiCalendar } from "react-icons/fi";
 import "../css/styles.css";
 
 export default function Orders() {
-  const [cookies] = useCookies(["user"]);
   const [orders, setOrders] = useState([]);
+  const [loading, setLoading] = useState(true);
   const navigate = useNavigate();
 
   useEffect(() => {
-    if (!cookies["userid"]) { navigate("/login"); return; }
-    const saved = JSON.parse(localStorage.getItem("orders") || "[]");
-    setOrders(saved);
-  }, [cookies, navigate]);
-
-  const fmtDate = dateStr =>
-    new Date(dateStr).toLocaleDateString("en-IN", {
-      year: "numeric", month: "long", day: "numeric"
-    });
-
-  const cap = str =>
-    str ? str.split(" ").map(w => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()).join(" ") : str;
+    if (!isAuthenticated()) {
+      navigate("/login");
+      return;
+    }
+    api.get("/orders/my")
+      .then((res) => setOrders(res.data.data || []))
+      .catch((err) => toast.error(getErrorMessage(err, "Failed to load orders.")))
+      .finally(() => setLoading(false));
+  }, [navigate]);
 
   return (
     <>
       <Menu />
 
-      {/* Page hero */}
       <div className="ss-page-hero">
         <div className="container">
           <div className="ss-page-hero__inner">
@@ -44,51 +40,52 @@ export default function Orders() {
         </div>
       </div>
 
-      <main className="ss-bg-body section-pad">
+      <main className="section-pad ss-bg-body">
         <div className="container">
-          {orders.length === 0 ? (
+          {loading ? (
+            <div className="skeleton" style={{ height: 220 }} />
+          ) : orders.length === 0 ? (
             <div className="ss-empty">
-              <div className="ss-empty__icon"><FiShoppingBag /></div>
+              <div className="ss-empty__icon"><FiPackage /></div>
               <h3>No orders yet</h3>
               <p>Start shopping and your orders will appear here!</p>
-              <a href="/" className="ss-btn ss-btn--primary" style={{ marginTop: "8px" }}>
-                Start Shopping
-              </a>
+              <Link to="/products" className="ss-btn ss-btn--primary">
+                <FiShoppingBag /> Browse Products
+              </Link>
             </div>
           ) : (
-            <div style={{ display: "flex", flexDirection: "column", gap: "24px" }}>
-              {orders.map((order, idx) => (
-                <div key={idx} className="ss-order-card fade-up">
-                  {/* Header */}
+            <div className="d-flex flex-column gap-4">
+              {orders.map((order) => (
+                <div key={order.id} className="ss-order-card fade-up">
                   <div className="ss-order-card__head">
                     <div>
                       <div className="ss-order-card__id">Order #{order.id}</div>
-                      <div className="ss-order-card__meta">
-                        <span className="ss-order-card__date">
-                          <FiCalendar /> {fmtDate(order.date)}
-                        </span>
-                        <span className="ss-order-card__status">
-                          <FiCheckCircle /> Completed
-                        </span>
+                      <div className="ss-order-card__date">
+                        <FiCalendar size={12} style={{ marginRight: "5px" }} />
+                        {new Date(order.createdAt).toLocaleDateString()}
                       </div>
                     </div>
-                    <div className="ss-order-card__total-wrap">
-                      <span className="ss-order-card__total-label">Total</span>
-                      <span className="ss-order-card__total-amt">₹{order.total}</span>
-                    </div>
+                    <span className="ss-order-card__status" style={{ textTransform: "capitalize" }}>
+                      {order.status}
+                    </span>
                   </div>
 
-                  {/* Items */}
                   <div className="ss-order-card__body">
-                    {order.items.map((item, i) => (
-                      <div key={i} className="ss-order-item">
-                        <div>
-                          <div className="ss-order-item__name">{cap(item.title)}</div>
-                          <div className="ss-order-item__qty">Qty: {item.quantity}</div>
+                    <div className="ss-order-card__items">
+                      {(order.items || []).map((item) => (
+                        <div key={item.id} className="ss-order-card__item">
+                          <span>{item.titleSnapshot} × {item.quantity}</span>
+                          <span>₹{item.priceSnapshot * item.quantity}</span>
                         </div>
-                        <span className="ss-order-item__price">₹{item.price}</span>
-                      </div>
-                    ))}
+                      ))}
+                    </div>
+                    <div style={{ fontSize: "0.82rem", color: "var(--text-secondary)", marginBottom: 10 }}>
+                      Delivering to: {order.fullName}, {order.address1}, {order.city} - {order.pincode}
+                    </div>
+                    <div className="ss-order-card__total">
+                      <span>Total Paid ({order.paymentMethod?.toUpperCase()})</span>
+                      <span>₹{order.totalAmount}</span>
+                    </div>
                   </div>
                 </div>
               ))}

@@ -1,103 +1,73 @@
 import React, { useState, useEffect } from "react";
+import { useParams, useNavigate } from "react-router-dom";
 import Footer from "./Footer";
 import AdminMenu from "./AdminMenu";
-import { withCookies } from "react-cookie";
-import axios from "axios";
-import BaseAddress from "../helpers/BaseAddress";
+import api, { getErrorMessage } from "../services/api";
 import showError, { showMessage } from "../helpers/toast-message";
 import { ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 import IsLogedIn from "../helpers/FunctionalCookies";
 import { FiEdit, FiPackage, FiTag, FiLayers, FiDollarSign, FiImage, FiAlignLeft, FiSave } from "react-icons/fi";
+import ImageWithFallback from "./ImageWithFallback";
+import CustomSelect from "./CustomSelect";
+import FileUploadField from "./FileUploadField";
 
 function AdminEditProducts() {
   IsLogedIn();
 
-  let [title, setTitle] = useState("");
-  let [categoryid, setCategoryid] = useState("");
-  let [category, setCategory] = useState([]);
-  let [price, setPrice] = useState("");
-  let [detail, setDetail] = useState("");
-  let [photo, setPhoto] = useState("");
-  let [stock, setStock] = useState("");
-  let [id, setId] = useState("");
-  let [IsDataFetched, setIsDataFetched] = useState(false);
-
-  let FetchProductData = function () {
-    if (!IsDataFetched) {
-      let url = window.location.href;
-      let pid = url.substring(url.lastIndexOf("/") + 1);
-      setId(pid);
-      let apiAddress = BaseAddress() + "product.php?productid=" + pid;
-      axios({ url: apiAddress, method: "get", encodingType: "json" })
-        .then((response) => {
-          if (response.status === 200) {
-            let data = response.data;
-            if (data[0]["error"] !== "no") { showError(data[0]["error"]); return; }
-            if (data[1]["total"] === 0) { showError("No product found"); return; }
-            setTitle(data[2]["title"]);
-            setDetail(data[2]["detail"]);
-            setPrice(data[2]["price"]);
-            setStock(data[2]["stock"]);
-            setCategoryid(data[2]["categoryid"]);
-            setPhoto(data[2]["photo"]);
-            setIsDataFetched(true);
-          }
-        })
-        .catch(() => showError("Oops! Something went wrong."));
-    }
-  };
-
-  let FetchCategoryData = function () {
-    if (!IsDataFetched) {
-      let apiAddress = BaseAddress() + "category.php";
-      axios({ url: apiAddress, method: "get", encodingType: "json" })
-        .then((response) => {
-          if (response.status === 200) {
-            let data = response.data;
-            if (data[0]["error"] !== "no") { showError(data[0]["error"]); return; }
-            if (data[1]["total"] === 0) { showError("No categories found"); return; }
-            data.splice(0, 2);
-            setCategory(data);
-            setIsDataFetched(true);
-          }
-        })
-        .catch(() => showError("Oops! Something went wrong."));
-    }
-  };
-
-  let UpdateProduct = function (event) {
-    event.preventDefault();
-    let apiAddress = BaseAddress() + "update_product.php";
-    let formData = new FormData();
-    formData.append("name", title);
-    formData.append("photo", photo);
-    formData.append("price", price);
-    formData.append("stock", stock);
-    formData.append("detail", detail);
-    formData.append("productid", id);
-    formData.append("categoryid", categoryid);
-    axios({
-      method: "post", encType: "json", url: apiAddress, data: formData,
-      config: { header: { "content-type": "enctype/form-data" } },
-    })
-      .then((response) => {
-        if (response.status === 200) {
-          let data = response.data;
-          if (data[0]["error"] !== "no") { showError(data[0]["error"]); return; }
-          if (data[1]["success"] === "yes") {
-            showMessage(data[2]["message"]);
-            window.location = "/admin-products";
-          }
-        }
-      })
-      .catch(() => showError("Oops! Something went wrong."));
-  };
+  const { productid } = useParams();
+  const navigate = useNavigate();
+  const [title, setTitle] = useState("");
+  const [categoryId, setCategoryId] = useState("");
+  const [categories, setCategories] = useState([]);
+  const [price, setPrice] = useState("");
+  const [description, setDescription] = useState("");
+  const [oldPhoto, setOldPhoto] = useState("");
+  const [photo, setPhoto] = useState(null);
+  const [stock, setStock] = useState("");
+  const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
-    FetchProductData();
-    FetchCategoryData();
-  });
+    Promise.all([
+      api.get(`/products/${productid}`),
+      api.get("/categories"),
+    ])
+      .then(([prodRes, catRes]) => {
+        const p = prodRes.data.data;
+        if (p) {
+          setTitle(p.title || "");
+          setDescription(p.description || "");
+          setPrice(p.price ?? "");
+          setStock(p.stock ?? "");
+          setCategoryId(p.categoryId ?? "");
+          setOldPhoto(p.imageUrl || "");
+        }
+        setCategories(catRes.data.data || []);
+      })
+      .catch((err) => showError(getErrorMessage(err, "Failed to load product.")));
+  }, [productid]);
+
+  const UpdateProduct = async (event) => {
+    event.preventDefault();
+    setSubmitting(true);
+    try {
+      const formData = new FormData();
+      formData.append("title", title);
+      formData.append("price", price);
+      formData.append("stock", stock);
+      formData.append("description", description);
+      formData.append("categoryId", categoryId);
+      if (photo) formData.append("image", photo);
+
+      const res = await api.patch(`/products/${productid}`, formData);
+      showMessage(res.data.message || "Product updated!");
+      setTimeout(() => navigate("/admin-products"), 600);
+    } catch (err) {
+      showError(getErrorMessage(err, "Could not update product."));
+    } finally {
+      setSubmitting(false);
+    }
+  };
 
   return (
     <>
@@ -117,14 +87,14 @@ function AdminEditProducts() {
             <h2 className="adm-card__title"><FiPackage /> Product Information</h2>
           </div>
           <div className="adm-card__body">
-            <form method="post" encType="multipart/form-data" onSubmit={(e) => UpdateProduct(e)}>
+            <form encType="multipart/form-data" onSubmit={UpdateProduct}>
               <div className="adm-form-grid">
                 <div className="adm-form-group">
-                  <label className="adm-form-label"><FiPackage /> Product Title</label>
+                  <label className="adm-form-label" htmlFor="ep-title"><FiPackage /> Product Title</label>
                   <input
+                    id="ep-title"
                     type="text"
                     className="adm-form-input"
-                    name="title"
                     required
                     value={title}
                     onChange={(e) => setTitle(e.target.value)}
@@ -132,11 +102,11 @@ function AdminEditProducts() {
                 </div>
 
                 <div className="adm-form-group">
-                  <label className="adm-form-label"><FiLayers /> Stock Quantity</label>
+                  <label className="adm-form-label" htmlFor="ep-stock"><FiLayers /> Stock Quantity</label>
                   <input
+                    id="ep-stock"
                     type="number"
                     className="adm-form-input"
-                    name="stock"
                     required
                     value={stock}
                     onChange={(e) => setStock(e.target.value)}
@@ -145,26 +115,21 @@ function AdminEditProducts() {
 
                 <div className="adm-form-group">
                   <label className="adm-form-label"><FiTag /> Category</label>
-                  <select
-                    className="adm-form-select"
-                    name="category"
-                    required
-                    value={categoryid}
-                    onChange={(e) => setCategoryid(e.target.value)}
-                  >
-                    <option value="">Select a category…</option>
-                    {category.map((cat) => (
-                      <option key={cat.id} value={cat.id}>{cat.title}</option>
-                    ))}
-                  </select>
+                  <CustomSelect
+                    value={String(categoryId)}
+                    onChange={setCategoryId}
+                    placeholder="Select a category…"
+                    ariaLabel="Category"
+                    options={categories.map((cat) => ({ value: String(cat.id), label: cat.title }))}
+                  />
                 </div>
 
                 <div className="adm-form-group">
-                  <label className="adm-form-label"><FiDollarSign /> Price (₹)</label>
+                  <label className="adm-form-label" htmlFor="ep-price"><FiDollarSign /> Price (₹)</label>
                   <input
+                    id="ep-price"
                     type="number"
                     className="adm-form-input"
-                    name="price"
                     required
                     value={price}
                     onChange={(e) => setPrice(e.target.value)}
@@ -172,42 +137,40 @@ function AdminEditProducts() {
                 </div>
 
                 <div className="adm-form-group adm-form-group--full">
-                  <label className="adm-form-label"><FiImage /> Replace Photo</label>
-                  <input
-                    type="file"
-                    className="adm-form-input adm-form-file"
-                    name="photo"
-                    accept="image/*"
-                    onChange={(e) => setPhoto(e.target.files[0])}
+                  <label className="adm-form-label" htmlFor="ep-photo"><FiImage /> Replace Photo</label>
+                  <FileUploadField
+                    id="ep-photo"
+                    file={photo}
+                    onChange={setPhoto}
                   />
-                  {photo && typeof photo === "string" && (
+                  {oldPhoto && (
                     <div className="adm-form-preview">
                       <p className="adm-form-label">Current Photo</p>
-                      <img
-                        src={"https://theeasylearnacademy.com/shop/images/product/" + photo}
+                      <ImageWithFallback
+                        src={oldPhoto}
                         alt="current product"
-                        className="adm-form-preview__img"
+                        style={{ width: 120, height: 120 }}
                       />
                     </div>
                   )}
                 </div>
 
                 <div className="adm-form-group adm-form-group--full">
-                  <label className="adm-form-label"><FiAlignLeft /> Product Description</label>
+                  <label className="adm-form-label" htmlFor="ep-desc"><FiAlignLeft /> Product Description</label>
                   <textarea
+                    id="ep-desc"
                     className="adm-form-textarea"
-                    name="detail"
                     rows={5}
                     required
-                    value={detail}
-                    onChange={(e) => setDetail(e.target.value)}
+                    value={description}
+                    onChange={(e) => setDescription(e.target.value)}
                   />
                 </div>
               </div>
 
               <div className="adm-form-actions">
-                <button type="submit" className="adm-btn adm-btn--primary">
-                  <FiSave /> Save Changes
+                <button type="submit" disabled={submitting} className="adm-btn adm-btn--primary">
+                  <FiSave /> {submitting ? "Saving..." : "Save Changes"}
                 </button>
               </div>
             </form>
@@ -219,4 +182,4 @@ function AdminEditProducts() {
   );
 }
 
-export default withCookies(AdminEditProducts);
+export default AdminEditProducts;

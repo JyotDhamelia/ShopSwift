@@ -1,121 +1,127 @@
 import Menu from "./Menu";
 import Footer from "./Footer";
-import axios from "axios";
 import { useEffect, useState } from "react";
-import { getBase, getBaseImage } from "../helpers/Common";
-import { useCookies } from "react-cookie";
-import { useNavigate } from "react-router-dom";
-import { FiShoppingCart, FiHeart, FiPackage, FiArrowRight } from "react-icons/fi";
+import { useParams, useNavigate, Link } from "react-router-dom";
+import api, { getErrorMessage } from "../services/api";
+import { isAuthenticated } from "../helpers/authStorage";
+import { FiShoppingCart, FiHeart, FiPackage, FiArrowRight, FiArrowLeft } from "react-icons/fi";
 import { toast } from "../helpers/toastHelper";
 import ImageWithFallback from "./ImageWithFallback";
 import "../css/styles.css";
 
 export default function Product() {
-  let [cookies] = useCookies(["user"]);
-  let navigate = useNavigate();
+  const { categoryId } = useParams();
+  const navigate = useNavigate();
   const [products, setProducts] = useState([]);
-  const [message, setMessage] = useState("");
+  const [categoryTitle, setCategoryTitle] = useState("Category Products");
+  const [loading, setLoading] = useState(true);
 
-  const AddToCartOrWishList = (productId, apiAddress) => {
-    let userId = cookies["userid"];
-    if (!userId) {
+  const AddToCartOrWishList = async (productId, type) => {
+    if (!isAuthenticated()) {
       toast.error("Please login to add items to cart or wishlist");
       navigate("/login");
       return;
     }
-    apiAddress = getBase() + `${apiAddress}?productid=${productId}&usersid=${userId}`;
-    axios.get(apiAddress)
-      .then(response => {
-        const data = response.data;
-        if (data[0]["error"] !== "no") toast.error(data[0]["error"]);
-        else toast.success(data[1]["message"]);
-      })
-      .catch(() => toast.error("Failed. Please try again."));
+    try {
+      const endpoint = type === "cart" ? "/cart" : "/wishlist";
+      const res = await api.post(endpoint, { productId, quantity: 1 });
+      toast.success(res.data.message || "Updated!");
+    } catch (err) {
+      toast.error(getErrorMessage(err));
+    }
   };
 
   useEffect(() => {
-    if (products.length === 0) {
-      const categoryId = window.location.href.split("/").pop();
-      axios.get(getBase() + "product.php?categoryid=" + categoryId)
-        .then(response => {
-          if (response.status !== 200) {
-            toast.error("Something went wrong. Please try again later.");
-          } else {
-            const data = response.data;
-            if (data[0]["error"] !== "no") setMessage(data[0]["error"]);
-            else if (data[1]["total"] === 0) setMessage("No products found in this category");
-            else { data.splice(0, 2); setProducts(data); }
-          }
-        })
-        .catch(() => { toast.error("Failed to load products"); navigate("/error"); });
-    }
-  }, [navigate, products]);
+    let active = true;
+    setLoading(true);
+    Promise.all([
+      api.get(`/categories/${categoryId}`).catch(() => null),
+      api.get("/products", { params: { categoryId, limit: 48 } }),
+    ])
+      .then(([catRes, prodRes]) => {
+        if (!active) return;
+        if (catRes?.data?.data?.title) setCategoryTitle(catRes.data.data.title);
+        setProducts(prodRes.data.data || []);
+      })
+      .catch((err) => toast.error(getErrorMessage(err, "Failed to load products.")))
+      .finally(() => { if (active) setLoading(false); });
+
+    return () => { active = false; };
+  }, [categoryId]);
 
   return (
     <>
       <Menu />
 
-      {/* Page hero */}
       <div className="ss-page-hero">
         <div className="container">
           <div className="ss-page-hero__inner">
             <div className="ss-page-hero__icon"><FiPackage /></div>
             <div>
-              <h1 className="ss-page-hero__title">Our Products</h1>
-              <p className="ss-page-hero__sub">Browse through our amazing collection</p>
+              <h1 className="ss-page-hero__title">{categoryTitle}</h1>
+              <p className="ss-page-hero__sub">
+                {products.length} product{products.length !== 1 ? "s" : ""} found
+              </p>
             </div>
           </div>
         </div>
       </div>
 
-      <main className="ss-bg-body section-pad">
+      <main className="section-pad ss-bg-body">
         <div className="container">
-          {message ? (
+          {loading ? (
+            <div className="row row-cols-xl-4 row-cols-lg-3 row-cols-md-2 row-cols-1 g-4">
+              {[1, 2, 3, 4].map((n) => (
+                <div key={n} className="col"><div className="skeleton" style={{ height: 320 }} /></div>
+              ))}
+            </div>
+          ) : products.length === 0 ? (
             <div className="ss-empty">
               <div className="ss-empty__icon"><FiPackage /></div>
-              <h3>{message}</h3>
-              <p>Try a different category or check back later.</p>
-              <a href="/" className="ss-btn ss-btn--primary" style={{ marginTop: "8px" }}>
-                Browse Categories
-              </a>
+              <h3>No products in this category</h3>
+              <p>Try exploring other categories or view all products.</p>
+              <Link to="/" className="ss-btn ss-btn--primary"><FiArrowLeft /> Back Home</Link>
             </div>
           ) : (
             <div className="row row-cols-xl-4 row-cols-lg-3 row-cols-md-2 row-cols-1 g-4">
-              {products.map(product => (
+              {products.map((product) => (
                 <div key={product.id} className="col fade-up">
                   <div className="ss-product-card h-100">
-                    <span className="ss-product-card__badge">New</span>
+                    <span className="ss-product-card__badge">
+                      {product.stock > 0 ? "In Stock" : "Out of Stock"}
+                    </span>
 
                     <div className="ss-product-card__img-wrap">
-                      <a href={"/product-detail/" + product.id}>
+                      <Link to={`/product-detail/${product.id}`}>
                         <ImageWithFallback
-                          src={getBaseImage() + "product/" + product.photo}
+                          src={product.imageUrl}
                           alt={product.title}
                           className="ss-product-card__img"
                         />
-                      </a>
+                      </Link>
                       <div className="ss-product-card__overlay">
-                        <a href={"/product-detail/" + product.id} className="ss-product-card__quick">
+                        <Link to={`/product-detail/${product.id}`} className="ss-product-card__quick">
                           Quick View <FiArrowRight />
-                        </a>
+                        </Link>
                       </div>
                     </div>
 
                     <div className="ss-product-card__body">
                       <h5 className="ss-product-card__title">
-                        <a href={"/product-detail/" + product.id}>{product.title}</a>
+                        <Link to={`/product-detail/${product.id}`}>{product.title}</Link>
                       </h5>
                       <div className="ss-product-card__price">₹{product.price}</div>
                       <div className="ss-product-card__actions">
                         <button
                           className="ss-btn-cart"
-                          onClick={() => AddToCartOrWishList(product.id, "add_to_cart.php")}
+                          disabled={product.stock <= 0}
+                          onClick={() => AddToCartOrWishList(product.id, "cart")}
                         >
-                          <FiShoppingCart /><span>Add to Cart</span>
+                          <FiShoppingCart /><span>{product.stock > 0 ? "Add to Cart" : "Sold Out"}</span>
                         </button>
                         <button
                           className="ss-btn-wish"
-                          onClick={() => AddToCartOrWishList(product.id, "add_to_wishlist.php")}
+                          onClick={() => AddToCartOrWishList(product.id, "wishlist")}
                           title="Add to Wishlist"
                         >
                           <FiHeart />
