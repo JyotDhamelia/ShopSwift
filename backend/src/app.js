@@ -20,21 +20,28 @@ const { notFoundHandler, errorHandler } = require("./middleware/errorHandler");
 const { sendSuccess } = require("./utils/apiResponse");
 
 const app = express();
+app.set("trust proxy", 1);
 
 app.use(helmet());
 
 const allowedOrigins = (process.env.ALLOWED_ORIGINS || "http://localhost:3000,http://localhost:3001")
   .split(",")
-  .map((o) => o.trim())
+  .map((o) => o.trim().replace(/\/+$/, ""))
   .filter(Boolean);
 
 app.use(
   cors({
     origin(origin, callback) {
-      if (!origin || allowedOrigins.includes("*") || allowedOrigins.includes(origin)) {
+      if (!origin) return callback(null, true);
+      const cleanOrigin = origin.replace(/\/+$/, "");
+      if (
+        allowedOrigins.includes("*") ||
+        allowedOrigins.includes(cleanOrigin) ||
+        /^https:\/\/[a-z0-9-]+\.vercel\.app$/i.test(cleanOrigin)
+      ) {
         return callback(null, true);
       }
-      return callback(new Error("Origin not allowed by CORS"));
+      return callback(new Error(`Origin not allowed by CORS: ${cleanOrigin}`));
     },
     credentials: true,
   })
