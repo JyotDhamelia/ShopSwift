@@ -57,20 +57,25 @@ const authLimiter = rateLimit({
   legacyHeaders: false,
 });
 
-app.get("/api/v1/health", (_req, res) => {
-  return sendSuccess(res, {
-    message: "ShopSwift API is healthy",
-    data: { status: "ok", timestamp: new Date().toISOString() },
+function registerApiRoutes(prefix = "") {
+  app.get(`${prefix}/health`, (_req, res) => {
+    return sendSuccess(res, {
+      message: "ShopSwift API is healthy",
+      data: { status: "ok", timestamp: new Date().toISOString() },
+    });
   });
-});
 
-app.use("/api/v1/auth", authLimiter, authRoutes);
-app.use("/api/v1/categories", categoryRoutes);
-app.use("/api/v1/products", productRoutes);
-app.use("/api/v1/cart", cartRoutes);
-app.use("/api/v1/wishlist", wishlistRoutes);
-app.use("/api/v1/orders", orderRoutes);
-app.use("/api/v1/admin", adminRoutes);
+  app.use(`${prefix}/auth`, authLimiter, authRoutes);
+  app.use(`${prefix}/categories`, categoryRoutes);
+  app.use(`${prefix}/products`, productRoutes);
+  app.use(`${prefix}/cart`, cartRoutes);
+  app.use(`${prefix}/wishlist`, wishlistRoutes);
+  app.use(`${prefix}/orders`, orderRoutes);
+  app.use(`${prefix}/admin`, adminRoutes);
+}
+
+registerApiRoutes("/api/v1");
+registerApiRoutes("");
 
 app.use(notFoundHandler);
 app.use(errorHandler);
