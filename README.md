@@ -1,67 +1,125 @@
-# ShopSwift
-## Admin Panel
-![Annotation 2024-10-12 120528](https://github.com/user-attachments/assets/c22e8ac8-7b1d-4dab-8ee1-b5360c88a7fb)
+# ShopSwift — Full-Stack E-Commerce Platform
 
-# Live Demo
-- https://shop-swiftweb.vercel.app / https://shop-swift-one.vercel.app   
+A modern, full-stack e-commerce platform built as a monorepo with a **User Storefront**, an **Admin Dashboard**, and a **RESTful Node.js + PostgreSQL + Cloudinary Backend** — featuring a cohesive **Orange + White (Light)** and **Orange + Black (Dark)** design system.
 
-# Overview
-- ShopSwift is an Ecommerce website for selling things online which people uses in their everyday life. it is an admin panel which will help ShopSwift's Admins to manage all it's operations perfectly.
-- ShopSwift includes many modules such as manage products (Add & Edit), manage categories (Add & Edit), view customers, view orders, change password etc.  
+---
 
-# Features
-- Login: ShopSwift Uses an API to login into the Admin portal. because it is an admin panel there is no register (sign up) option available.
+## Live Deployments
 
-  ![Annotation 2024-10-12 131306](https://github.com/user-attachments/assets/2f73afbd-5dde-45d2-9065-9d4c0b8a566e)
+| Module | Hosting | URL |
+| :--- | :--- | :--- |
+| **User Storefront** | Vercel | `https://shop-swift-two.vercel.app` |
+| **Admin Panel** | Vercel | `https://shop-swift-one.vercel.app` |
+| **REST API** | Render | `https://shopswift-api-m18b.onrender.com/api/v1` |
 
-- Home: Home page is the first page you see after login it displays total products, total categories, total customers and total orders available on the platform.
+---
 
-  ![Annotation 2024-10-12 120528](https://github.com/user-attachments/assets/c22e8ac8-7b1d-4dab-8ee1-b5360c88a7fb)
-  
-- Categories: this is a separate module which displays all the Categories available on the platform along with it's Id, Name, Photo and Status. also has two links of edit and delete for ease of admin.
+## Monorepo Architecture
 
-  ![Annotation 2024-10-12 130946](https://github.com/user-attachments/assets/9caa331c-8e55-4fbe-9984-cd4724d1fb59)
-  
-- Add Category: this is a feature inside Categories module which helps admin to add new Category onto the platform requires Category Title, Photo and Status. after clicking on save new category will be added.
+```text
+ShopSwift/
+├── user/       # Customer-facing React storefront (Root Directory: user)
+├── admin/      # Admin management & analytics dashboard (Root Directory: admin)
+└── backend/    # Express + Prisma + PostgreSQL + Cloudinary API (Root Directory: backend)
+```
 
-  ![Annotation 2024-10-12 132037](https://github.com/user-attachments/assets/352b658d-d59c-4f8a-bf38-25ccc82b2f03)
+---
 
-- Products: this is a separate module which displays all the Products available on the platform along with it's Id,it's corresponding Category, Name, Photo, Price and Stock. also has two links of edit and delete for ease of admin.
+## Tech Stack
 
-  ![Annotation 2024-10-12 132135](https://github.com/user-attachments/assets/20fa9e5d-4ad8-4df5-a2eb-88f9db729919)
+- **Frontend (`user/` & `admin/`):** React 18, React Router v6, Axios (JWT interceptors), Framer Motion, Recharts (Admin analytics), React Icons, React Toastify
+- **Backend (`backend/`):** Node.js, Express, Prisma ORM, `bcryptjs`, `jsonwebtoken`, Multer (in-memory uploads), Helmet, `express-rate-limit`, CORS
+- **Database:** PostgreSQL (hosted on **Neon**)
+- **Media CDN:** **Cloudinary** (`Shop-Swift/categories` & `Shop-Swift/products`)
 
-- Add Products: this is a feature inside Products module which helps admin to add new Product onto the platform requires Product Title, Photo, Price, Stock, selecting corresponding Category and Description of that product. after clicking on save new product will be added.
+---
 
-  ![Annotation 2024-10-12 130904](https://github.com/user-attachments/assets/ee0a3f0c-ff1e-4679-aa4d-592e264c4c18)
+## Features
 
-- Customers: this is a page that displays all the Customers available on the platform along with their details such as Id, Email, Mobile No also has view link which will display single perticular user's details.
+### User Storefront (`user/`)
+- **Editorial Bento Hero & Storefront:** Live featured product showcase, smooth slide transitions, category cards with item counts, and light/dark theme toggle persisted in `localStorage`.
+- **Catalog Search, Filter & Sort:** Real-time keyword search (navbar & catalog), category filtering, price sorting (`newest`, `price_asc`, `price_desc`), and server-side pagination.
+- **Product Details & Reviews:** Stock availability, star ratings, and authenticated customer reviews (`POST /products/:id/reviews`).
+- **Cart & Wishlist:** Stock-validated cart quantity stepper (`+` / `-`), wishlist management, and atomic move-to-cart.
+- **Transactional Checkout & Order History:** Server-verified totals, atomic stock decrement, and order tracking (`pending`, `confirmed`, `shipped`, `delivered`, `cancelled`).
 
-  ![Annotation 2024-10-12 131006](https://github.com/user-attachments/assets/8ce2b8d8-c787-494d-9b0a-0a06e7f151eb)
+### Admin Panel (`admin/`)
+- **Sidebar & Analytics Dashboard:** Responsive left sidebar (collapses to mobile topbar), KPI overview (`Revenue`, `Orders`, `Products`, `Customers`, `Categories`), **Recharts** inventory stock bar chart & order status donut chart, and low-stock alerts.
+- **Category & Product Management:** Full CRUD with custom drag-and-drop image upload (`FileUploadField`) to Cloudinary and automatic asset cleanup on update/delete.
+- **Order & Customer Management:** Filter orders by status, update order status inline (automatically restoring stock when cancelled), inspect order line items, and view customer profiles.
+- **Custom Themed Controls:** Custom animated dropdowns (`CustomSelect`) and theme-matched bottom-right toast notifications.
 
-- Orders: this is a page that displays all the Orders placed by users along with details such as Id, Customer Details, Date, Ammount and Status also has view link which will display that order's details.
+---
 
-  ![Annotation 2024-10-12 131022](https://github.com/user-attachments/assets/8f39d293-554f-4fc5-94ba-b70457a13f2f)
+## REST API Overview (`/api/v1`)
 
-- Change Password: this page is to help admins to change their own password (this will not change password in real in API. it will fake it like password is changed because of the security reasons for API).
+| Group | Endpoints |
+| :--- | :--- |
+| **Health** | `GET /api/v1/health` |
+| **Auth** | `POST /auth/register`, `POST /auth/login`, `POST /auth/admin/login`, `GET /auth/me`, `PATCH /auth/change-password` |
+| **Categories** | `GET /categories`, `GET /categories/:id`, `POST /categories` *(Admin)*, `PATCH /categories/:id` *(Admin)*, `DELETE /categories/:id` *(Admin)* |
+| **Products** | `GET /products`, `GET /products/:id`, `POST /products` *(Admin)*, `PATCH /products/:id` *(Admin)*, `DELETE /products/:id` *(Admin)*, `POST /products/:id/reviews` *(Auth)* |
+| **Cart** | `GET /cart`, `POST /cart`, `PATCH /cart/:id`, `DELETE /cart/:id` |
+| **Wishlist** | `GET /wishlist`, `POST /wishlist`, `POST /wishlist/:id/move-to-cart`, `DELETE /wishlist/:id` |
+| **Orders** | `POST /orders`, `GET /orders/my`, `GET /orders` *(Admin)*, `GET /orders/:id`, `PATCH /orders/:id/status` *(Admin)* |
+| **Admin** | `GET /admin/stats`, `GET /admin/users`, `GET /admin/users/:id` |
 
-  ![Annotation 2024-10-12 131042](https://github.com/user-attachments/assets/dffd6206-a02d-4a34-a511-f25473820aa3)
-  
-- Forgot Password: this page is to help admins to recover their account password (this will not change password in real in API. it will fake it like password is changed because of the security reasons for API).
+---
 
-  ![Annotation 2024-10-12 132348](https://github.com/user-attachments/assets/431311f9-5900-4f40-857a-606dc207d009)
+## Local Development Setup
 
-- Logout: this button is to help admin to logout from the website so that unauthorized persons can not use admin panel. 
+### 1. Clone the repository
+```bash
+git clone https://github.com/JyotDhamelia/ShopSwift.git
+cd ShopSwift
+```
 
-Note: this is an admin pannel so it won't be available for all users to login and see what is running inside so the username and password is not provided.
+### 2. Configure & Start Backend (`backend/`)
+```bash
+cd backend
+npm install
+cp .env.example .env
+```
+Fill in `DATABASE_URL` (Neon PostgreSQL), `JWT_SECRET`, `CLOUDINARY_*` keys, and `ALLOWED_ORIGINS="http://localhost:3000,http://localhost:3001"` inside `backend/.env`, then run:
+```bash
+npx prisma generate
+npx prisma db push
+npm run prisma:seed
+npm start
+```
+The API runs at `http://localhost:5000/api/v1`.
 
-# Get Started
-- To get satrted with ShopSwift follow this steps:
- 1. Clone the Repository: `https://github.com/JyotDhamelia/ShopSwift.git`
- 2. Navigate to the project directory: `cd shopswift`
- 3. Navigate to Admin: `cd admin`
- 4. Install Dependencies: `npm install`
- 5. Run the website: `npm start`
- 6. Open the website in a browser: `http://localhost:3000`
+**Seeded Demo Credentials:**
+- **Admin:** `admin@shopswift.com` / `Admin@123`
+- **Customer:** `customer@shopswift.com` / `Customer@123`
 
-# License
-- This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+### 3. Start User Storefront (`user/`)
+```bash
+cd user
+npm install
+cp .env.example .env.local
+npm start
+```
+Runs at `http://localhost:3000`.
+
+### 4. Start Admin Panel (`admin/`)
+```bash
+cd admin
+npm install
+cp .env.example .env.local
+npm start
+```
+Runs at `http://localhost:3001` (or next available port).
+
+---
+
+## Deployment
+
+- **Backend (Render):** Connect repo with Root Directory `backend`, Build Command `npm install && npx prisma generate && npx prisma db push`, Start Command `npm start`, Health Check `/api/v1/health`, and configure env vars (`DATABASE_URL`, `JWT_SECRET`, `CLOUDINARY_*`, `ALLOWED_ORIGINS`).
+- **Frontends (Vercel):** Deploy `user/` and `admin/` as separate Vercel projects with `REACT_APP_API_URL=https://<your-render-service>.onrender.com/api/v1`.
+
+---
+
+## License
+
+This project is licensed under the MIT License — see the [LICENSE](LICENSE) file for details.
