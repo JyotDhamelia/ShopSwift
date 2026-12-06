@@ -1,8 +1,12 @@
 import axios from "axios";
 import { getAdminToken, clearAdminSession } from "../helpers/adminAuth";
 
-const API_BASE_URL =
-  process.env.REACT_APP_API_URL || "http://localhost:5000/api/v1";
+function resolveApiBaseUrl() {
+  const raw = (process.env.REACT_APP_API_URL || "http://localhost:5000/api/v1").replace(/\/+$/, "");
+  return raw.endsWith("/api/v1") ? raw : `${raw}/api/v1`;
+}
+
+const API_BASE_URL = resolveApiBaseUrl();
 
 const api = axios.create({
   baseURL: API_BASE_URL,
